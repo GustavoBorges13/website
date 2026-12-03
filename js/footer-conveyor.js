@@ -630,33 +630,45 @@
     // Side walls now have real thickness: a circle may not be centered inside
     // [line - r - pad, line + r + pad]. This is what stops a block/ball placed
     // exactly on the wall line from slipping through to the other side.
-    if (cy > topLine && cy < bottomLine) {
+    //
+    // The straight band only applies beside the basket (above the base line).
+    // Below the base line the wall is gone, but its rounded bottom corner still
+    // extends one radius down; there we only block a crossing of the vertical
+    // line. This closes the bottom corners without nudge-locking objects that
+    // are already sliding under the basket.
+    const sideSpan = cy > topLine && cy < bottomLine;
+    const cornerSpan = cy >= bottomLine && cy < bottomWall;
+    if (sideSpan || cornerSpan) {
+      // Anything reaching this code is outside the basket (inside bodies were
+      // returned by the `inBasketZone` branch). The wall bands therefore always
+      // resolve to the OUTSIDE edge. A body can only get to the inside through
+      // the open top rim, never by being nudged across a side wall — including
+      // when it descends from above the rim beside the wall.
       const leftLow = leftWall;
       const leftHigh = leftLine + r + pad;
-      if (
+      const crossLeft =
         (prevCX <= leftLine && cx > leftLine) ||
-        (prevCX >= leftLine && cx < leftLine) ||
-        (cx > leftLow && cx < leftHigh)
-      ) {
-        cx = resolveSide(prevCX, leftLine, leftLow, leftHigh, leftLow);
+        (prevCX >= leftLine && cx < leftLine);
+      if (crossLeft || (sideSpan && cx > leftLow && cx < leftHigh)) {
+        cx = leftLow;
       }
 
       const rightLow = rightLine - r - pad;
       const rightHigh = rightWall;
-      if (
+      const crossRight =
         (prevCX >= rightLine && cx < rightLine) ||
-        (prevCX <= rightLine && cx > rightLine) ||
-        (cx > rightLow && cx < rightHigh)
-      ) {
-        cx = resolveSide(prevCX, rightLine, rightLow, rightHigh, rightHigh);
+        (prevCX <= rightLine && cx > rightLine);
+      if (crossRight || (sideSpan && cx > rightLow && cx < rightHigh)) {
+        cx = rightHigh;
       }
     }
 
-    // The base is solid only between the side walls. A block below the basket
-    // stays below while under it, but can still go around by moving outside
-    // the basket's width. This also removes the old vertical snap when the
-    // pointer jumped from below the base straight to above the rim.
-    if (cx > leftLine && cx < rightLine) {
+    // The base is solid only for a body that was already within the basket's
+    // width and below the rim. A body above the rim, or outside the side
+    // walls, must not be pushed *into* the basket by a fast diagonal pointer
+    // jump across the base line; it belongs outside/under the basket instead.
+    const prevInWidth = prevCX >= leftLine && prevCX <= rightLine;
+    if (cx >= leftLine && cx <= rightLine && prevInWidth && prevCY > topLine) {
       const baseLow = bottomLine - r - pad;
       const baseHigh = bottomWall;
       if (
@@ -753,6 +765,8 @@
       b.dragRawCY = evDown.clientY + getScrollY() - offsetY + b.h * 0.5;
       b.dragLastRawCX = b.dragRawCX;
       b.dragLastRawCY = b.dragRawCY;
+      b.dragLastTargetCX = b.dragRawCX;
+      b.dragLastTargetCY = b.dragRawCY;
       b.dragVx = 0;
       b.dragVy = 0;
 
@@ -1166,28 +1180,73 @@
           b.dragLastRawCX = b.dragRawCX;
           b.dragLastRawCY = b.dragRawCY;
 
-          // Follow the pointer exactly. The old magnetic lag pulled blocks from
-          // ~40px away and made near-wall drags feel like a teleport.
+          // Constrain the pointer target against the basket walls, then apply
+          // the shared magnetic follow used by blocks and the mascot ball.
           const nextPos = constrainDragCenter(b, curCX, curCY, b.dragRawCX, b.dragRawCY, bRect);
           let targetCX = nextPos.cx;
           let targetCY = nextPos.cy;
 
-          // If a wall releases the held body, the constrained target can jump
-          // far away in one frame (especially the big mascot ball). Only then,
-          // ease toward it with a speed cap; a normal drag — even a fast one —
-          // still follows the pointer exactly.
-          const targetJump = Math.hypot(targetCX - curCX, targetCY - curCY);
-          const pointerMove = Math.hypot(b.dragRawCX - prevRawCX, b.dragRawCY - prevRawCY);
-          if (targetJump > pointerMove + 18) {
-            const ease = 1 - Math.exp(-dt * 11);
-            let stepX = (targetCX - curCX) * ease;
-            let stepY = (targetCY - curCY) * ease;
+          const prevTargetCX =
+            b.dragLastTargetCX != null ? b.dragLastTargetCX : curCX;
+          const prevTargetCY =
+            b.dragLastTargetCY != null ? b.dragLastTargetCY : curCY;
+          const pointerDX = b.dragRawCX - prevRawCX;
+          const pointerDY = b.dragRawCY - prevRawCY;
+          const expectedCX = prevTargetCX + pointerDX;
+          const expectedCY = prevTargetCY + pointerDY;
+          // Detect a genuine constraint release by comparing the constrained
+          // target's movement with the pointer's own movement. A wall that is
+          // holding the body moves the target by at most the pointer's
+          // tangential motion, while a release makes the target jump farther
+          // than the pointer moved. Comparing with the body position instead
+          // made fast drags look like releases and dropped them into a slow
+          // catch-up path, so the body fell farther and farther behind.
+          const targetMove = Math.hypot(
+            targetCX - prevTargetCX,
+            targetCY - prevTargetCY
+          );
+          const pointerMove = Math.hypot(pointerDX, pointerDY);
+          if (targetMove > pointerMove + 24) {
+            // Ease only the constraint-induced jump. The pointer component is
+            // still applied immediately, so fast drags stay responsive.
+            const ease = 1 - Math.exp(-dt * 30);
+            let stepX = (targetCX - expectedCX) * ease;
+            let stepY = (targetCY - expectedCY) * ease;
             const stepLen = Math.hypot(stepX, stepY);
-            const maxStep = 600 * dt;
+            // Hard per-frame cap so a released wall never produces a visible
+            // teleport, even on a slow/uneven frame.
+            const maxStep = Math.min(2200 * dt, 16);
             if (stepLen > maxStep) {
               const k = maxStep / stepLen;
               stepX *= k;
               stepY *= k;
+            }
+            targetCX = expectedCX + stepX;
+            targetCY = expectedCY + stepY;
+          }
+          // Persist the *effective* target, so a multi-frame release ease keeps
+          // its remaining correction instead of snapping on the next frame.
+          b.dragLastTargetCX = targetCX;
+          b.dragLastTargetCY = targetCY;
+
+          // Regular dragging is a tight magnetic spring: the body follows the
+          // pointer immediately but may trail by a few pixels, then snaps to
+          // the cursor quickly when the pointer stops.
+          const targetJump = Math.hypot(targetCX - curCX, targetCY - curCY);
+          if (targetJump > 0.5) {
+            const ease = 1 - Math.exp(-dt * 30);
+            let stepX = (targetCX - curCX) * ease;
+            let stepY = (targetCY - curCY) * ease;
+            // Keep the magnetic trail small so the body stays visually on the
+            // cursor even during very fast movements.
+            const maxLag = 12;
+            const remainX = targetCX - (curCX + stepX);
+            const remainY = targetCY - (curCY + stepY);
+            const remain = Math.hypot(remainX, remainY);
+            if (remain > maxLag) {
+              const pull = (remain - maxLag) / remain;
+              stepX += remainX * pull;
+              stepY += remainY * pull;
             }
             targetCX = curCX + stepX;
             targetCY = curCY + stepY;

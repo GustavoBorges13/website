@@ -1,8 +1,8 @@
 /* style.css - O arquivo principal que chama os módulos */
 
-@import 'base.css?v=20261203j';
-@import 'components.css?v=20261203j';
-@import 'sections.css?v=20261203j';
+@import 'base.css?v=20261203k';
+@import 'components.css?v=20261203k';
+@import 'sections.css?v=20261203k';
 
 /* agora: usa somente o botão do HEADER (direita) */
 .lang-btn--nav{ display: none !important; }
