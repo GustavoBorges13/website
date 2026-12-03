@@ -97,4 +97,14 @@ span { color: var(--main-color); }
     body.has-coffee-cursor select {
         cursor: text !important;
     }
+    body.has-coffee-cursor.is-dragging-toy,
+    body.has-coffee-cursor.is-dragging-toy * {
+        cursor: none !important;
+    }
+}
+body.is-dragging-toy,
+body.is-dragging-toy * {
+    pointer-events: none !important;
+    user-select: none !important;
+    -webkit-user-select: none !important;
 }

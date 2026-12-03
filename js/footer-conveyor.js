@@ -177,6 +177,7 @@
       item.onBelt = false;
       item.el.classList.add("is-held");
       window.__coffeeDragging = true;
+      document.body.classList.add("is-dragging-toy");
 
       const rect = item.el.getBoundingClientRect();
       const offsetX = e.clientX - rect.left;
@@ -205,6 +206,7 @@
         window.removeEventListener("pointerup", onUp);
         window.removeEventListener("pointercancel", onUp);
         window.__coffeeDragging = false;
+        document.body.classList.remove("is-dragging-toy");
       };
 
       const activateCoffee = () => {

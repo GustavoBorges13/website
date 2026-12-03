@@ -1080,10 +1080,12 @@ const ProfileEgg = (() => {
   ];
 
   const RESTORE_DELAY_MS = 9000;
+  const CRACK_HEAL_DELAY_MS = 3800;
   let clicks = 0;
   let hatched = false;
   let lastEggIdx = -1;
   let restoreTimer = null;
+  let crackHealTimer = null;
 
   const CRACK_PATHS = [
     `<svg viewBox="0 0 200 200" fill="none">
@@ -1166,6 +1168,16 @@ const ProfileEgg = (() => {
     restoreTimer = setTimeout(() => restoreAvatar(false), RESTORE_DELAY_MS);
   };
 
+  const scheduleCrackHeal = () => {
+    clearTimeout(crackHealTimer);
+    crackHealTimer = setTimeout(() => {
+      if (hatched || clicks === 0) return;
+      clicks = 0;
+      if (cracks) cracks.innerHTML = "";
+      triggerAnim("egg-pop");
+    }, CRACK_HEAL_DELAY_MS);
+  };
+
   let dragging = false;
   let suppressClick = false;
   let activeEggAsset = null;
@@ -1179,6 +1191,7 @@ const ProfileEgg = (() => {
       clearTimeout(restoreTimer);
       dragging = true;
       window.__coffeeDragging = true;
+      document.body.classList.add("is-dragging-toy");
       suppressClick = false;
 
       const rect = penguinBox.getBoundingClientRect();
@@ -1235,6 +1248,7 @@ const ProfileEgg = (() => {
         window.removeEventListener("pointercancel", onUp);
         dragging = false;
         window.__coffeeDragging = false;
+        document.body.classList.remove("is-dragging-toy");
 
         const throwDist = Math.hypot(px - rect.left, py - rect.top);
         const throwSpeed = Math.hypot(vx, vy);
@@ -1302,16 +1316,21 @@ const ProfileEgg = (() => {
     clicks += 1;
     if (clicks === 1) {
       triggerAnim("egg-pop");
+      scheduleCrackHeal();
     } else if (clicks === 2) {
       triggerAnim("egg-shake");
       if (cracks) cracks.innerHTML = CRACK_PATHS[0];
+      scheduleCrackHeal();
     } else if (clicks === 3) {
       triggerAnim("egg-shake");
       if (cracks) cracks.innerHTML = CRACK_PATHS[1];
+      scheduleCrackHeal();
     } else if (clicks === 4) {
       triggerAnim("egg-shake-hard");
       if (cracks) cracks.innerHTML = CRACK_PATHS[2];
+      scheduleCrackHeal();
     } else if (clicks >= 5) {
+      clearTimeout(crackHealTimer);
       hatched = true;
       spawnShards();
       img.style.display = "none";
