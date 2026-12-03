@@ -1139,29 +1139,158 @@ const ProfileEgg = (() => {
     return EGG_ASSETS[idx];
   };
 
-  const restoreAvatar = () => {
+  const restoreAvatar = (immediate = false) => {
     clearTimeout(restoreTimer);
     if (!hatched || !penguinBox || !img) return;
-    penguinBox.style.opacity = "0";
-    setTimeout(() => {
+    const finish = () => {
       penguinBox.classList.add("hidden");
       penguinBox.innerHTML = "";
       penguinBox.style.opacity = "";
+      penguinBox.style.visibility = "";
       img.style.display = "block";
       if (cracks) cracks.innerHTML = "";
       clicks = 0;
       hatched = false;
       triggerAnim("egg-pop");
-    }, 320);
+    };
+    if (immediate) {
+      finish();
+      return;
+    }
+    penguinBox.style.opacity = "0";
+    setTimeout(finish, 320);
   };
 
   const scheduleRestore = () => {
     clearTimeout(restoreTimer);
-    restoreTimer = setTimeout(restoreAvatar, RESTORE_DELAY_MS);
+    restoreTimer = setTimeout(() => restoreAvatar(false), RESTORE_DELAY_MS);
+  };
+
+  let dragging = false;
+  let suppressClick = false;
+  let activeEggAsset = null;
+
+  const bindDragThrow = () => {
+    if (!penguinBox) return;
+
+    penguinBox.addEventListener("pointerdown", (e) => {
+      if (!hatched || dragging || !activeEggAsset) return;
+      e.preventDefault();
+      clearTimeout(restoreTimer);
+      dragging = true;
+      suppressClick = false;
+
+      const rect = penguinBox.getBoundingClientRect();
+      const size = rect.width;
+      const offsetX = e.clientX - rect.left;
+      const offsetY = e.clientY - rect.top;
+
+      const proj = document.createElement("div");
+      proj.className = "egg-projectile";
+      proj.style.width = `${size}px`;
+      proj.style.height = `${size}px`;
+      proj.style.left = `${rect.left}px`;
+      proj.style.top = `${rect.top}px`;
+      proj.innerHTML = `<img src="${activeEggAsset.src}" alt="${activeEggAsset.label}" />`;
+      document.body.appendChild(proj);
+
+      penguinBox.style.visibility = "hidden";
+
+      let px = rect.left;
+      let py = rect.top;
+      let vx = 0;
+      let vy = 0;
+      let lastX = e.clientX;
+      let lastY = e.clientY;
+      let lastT = performance.now();
+      let movedDist = 0;
+
+      const onMove = (ev) => {
+        const now = performance.now();
+        const dt = Math.max(0.008, (now - lastT) / 1000);
+        const dx = ev.clientX - lastX;
+        const dy = ev.clientY - lastY;
+        movedDist += Math.hypot(dx, dy);
+        if (movedDist > 8) suppressClick = true;
+
+        vx = vx * 0.4 + (dx / dt) * 0.6;
+        vy = vy * 0.4 + (dy / dt) * 0.6;
+
+        px = ev.clientX - offsetX;
+        py = ev.clientY - offsetY;
+        const tilt = Math.max(-22, Math.min(22, vx * 0.015));
+        proj.style.left = `${px}px`;
+        proj.style.top = `${py}px`;
+        proj.style.transform = `rotate(${tilt.toFixed(1)}deg) scale(1.04)`;
+
+        lastX = ev.clientX;
+        lastY = ev.clientY;
+        lastT = now;
+      };
+
+      const onUp = () => {
+        window.removeEventListener("pointermove", onMove);
+        window.removeEventListener("pointerup", onUp);
+        window.removeEventListener("pointercancel", onUp);
+        dragging = false;
+
+        const throwDist = Math.hypot(px - rect.left, py - rect.top);
+        const throwSpeed = Math.hypot(vx, vy);
+
+        // If tapped gently without throwing, bounce and keep mascot
+        if (throwDist <= 65 && throwSpeed < 240) {
+          proj.remove();
+          penguinBox.style.visibility = "";
+          triggerAnim("egg-pop");
+          scheduleRestore();
+          return;
+        }
+
+        // Launch into gravity free-fall toward the void/limbo
+        let rot = 0;
+        const spin = Math.max(-420, Math.min(420, vx * 0.35 + (Math.random() - 0.5) * 140));
+        let prev = performance.now();
+
+        const step = (now) => {
+          const dt = Math.min(0.032, (now - prev) / 1000);
+          prev = now;
+          vy += 1900 * dt;
+          px += vx * dt;
+          py += vy * dt;
+          rot += spin * dt;
+
+          proj.style.left = `${px}px`;
+          proj.style.top = `${py}px`;
+          proj.style.transform = `rotate(${rot.toFixed(1)}deg)`;
+
+          const outOfBounds =
+            py > window.innerHeight + size + 40 ||
+            py < -size - 160 ||
+            px < -size - 120 ||
+            px > window.innerWidth + 120;
+
+          if (outOfBounds) {
+            proj.remove();
+            restoreAvatar(true);
+            return;
+          }
+          requestAnimationFrame(step);
+        };
+        requestAnimationFrame(step);
+      };
+
+      window.addEventListener("pointermove", onMove);
+      window.addEventListener("pointerup", onUp);
+      window.addEventListener("pointercancel", onUp);
+    });
   };
 
   const handleClick = () => {
     if (!wrap || !img) return;
+    if (suppressClick) {
+      suppressClick = false;
+      return;
+    }
     if (hatched) {
       triggerAnim("egg-pop");
       scheduleRestore();
@@ -1186,8 +1315,8 @@ const ProfileEgg = (() => {
       img.style.display = "none";
       if (cracks) cracks.innerHTML = "";
       if (penguinBox) {
-        const picked = pickRandomEgg();
-        penguinBox.innerHTML = `<img src="${picked.src}" alt="${picked.label}" title="${picked.label}" />`;
+        activeEggAsset = pickRandomEgg();
+        penguinBox.innerHTML = `<img src="${activeEggAsset.src}" alt="${activeEggAsset.label}" title="${activeEggAsset.label} (drag to throw!)" draggable="false" />`;
         penguinBox.classList.remove("hidden");
         penguinBox.style.transition = "opacity 0.3s ease";
       }
@@ -1197,6 +1326,7 @@ const ProfileEgg = (() => {
 
   const init = () => {
     if (!wrap) return;
+    bindDragThrow();
     wrap.addEventListener("click", handleClick);
     wrap.addEventListener("keydown", (e) => {
       if (e.key === "Enter" || e.key === " ") {

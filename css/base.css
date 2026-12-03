@@ -45,6 +45,33 @@ body {
 }
 span { color: var(--main-color); }
 
+/* Keep text inside gold-filled hovered/active buttons crisp and readable */
+.btn:hover,
+.btn:hover span,
+.btn:hover i,
+.btn-wiki:hover,
+.btn-wiki:hover span,
+.btn-wiki:hover i,
+.filter-btn.active,
+.lb-prev:hover,
+.lb-next:hover,
+.wiki-zoom-btn:hover,
+.wiki-zoom-btn:hover i,
+#wiki-section .wiki-controls button:hover,
+#wiki-section #wiki-links .btn:hover,
+#wiki-section #wiki-links .btn:hover span {
+    color: #0f090b !important;
+}
+.btn-gallery:hover,
+.btn-gallery:hover span,
+.btn-gallery:hover i {
+    color: var(--main-color) !important;
+}
+.lang-btn:hover,
+.lang-btn:hover .lang-label {
+    color: #fff !important;
+}
+
 /* Scrollbar */
 ::-webkit-scrollbar { width: 10px; }
 ::-webkit-scrollbar-track { background: var(--bg-color); }
@@ -61,7 +88,7 @@ span { color: var(--main-color); }
     body.has-coffee-cursor .close-lightbox,
     body.has-coffee-cursor .scroll-rail,
     body.has-coffee-cursor .scroll-rail-dot,
-    body.has-coffee-cursor .footer-coffee-egg,
+    body.has-coffee-cursor .conveyor-item,
     body.has-coffee-cursor #menu-icon {
         cursor: none !important;
     }

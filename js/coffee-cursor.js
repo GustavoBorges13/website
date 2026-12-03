@@ -73,7 +73,7 @@
   let spillCooldown = 0;
 
   const CLICKABLE_SEL =
-    "a, button, [role='tab'], [role='button'], .btn, .btn-wiki, .filter-btn, .wiki-media, .gallery-thumb-btn, .close-lightbox, .scroll-rail-dot, #menu-icon";
+    "a, button, [role='tab'], [role='button'], .btn, .btn-wiki, .filter-btn, .wiki-media, .gallery-thumb-btn, .close-lightbox, .scroll-rail-dot, .conveyor-item, #menu-icon";
 
   const checkRailProximity = (x, y) => {
     const rail = document.getElementById("scrollRail");

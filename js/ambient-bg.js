@@ -84,14 +84,22 @@
   let last = performance.now();
 
   const drawHomeLiquid = (sy, homeAlpha) => {
-    // Anchor waves near bottom edge of #home so scrolling down moves them up and out naturally
-    const anchorY = homeH - 46 - sy;
-    if (anchorY < -140 || anchorY > h + 140) return;
+    // Anchor waves near bottom edge of #home so scrolling down moves them up cleanly
+    const anchorY = homeH - 50 - sy;
+    if (anchorY < -160 || anchorY > h + 160) return;
 
-    const drawRibbon = (offsetY, amp, freq, speed, phaseOffset, fill) => {
+    const drawRibbon = (offsetY, amp, freq, speed, phaseOffset, topRgba, midRgba) => {
       const base = anchorY + offsetY;
+      const topY = base - amp * 1.6;
+      const botY = base + 125;
+
+      const grad = ctx.createLinearGradient(0, topY, 0, botY);
+      grad.addColorStop(0, topRgba);
+      grad.addColorStop(0.45, midRgba);
+      grad.addColorStop(1, "rgba(15, 9, 11, 0)");
+
       ctx.beginPath();
-      ctx.moveTo(0, base + 180);
+      ctx.moveTo(0, botY);
       for (let x = 0; x <= w + 40; x += 40) {
         const y =
           base +
@@ -99,23 +107,16 @@
           Math.cos(x * freq * 0.55 - t * speed * 0.65 + phaseOffset) * (amp * 0.45);
         ctx.lineTo(x, y);
       }
-      ctx.lineTo(w, base + 180);
+      ctx.lineTo(w, botY);
       ctx.closePath();
-      ctx.fillStyle = fill;
+      ctx.fillStyle = grad;
       ctx.fill();
     };
 
     ctx.save();
     ctx.globalAlpha = homeAlpha;
-    drawRibbon(-18, 16, 0.0028, 0.55, 0, "rgba(87, 48, 34, 0.28)");
-    drawRibbon(-4, 12, 0.0038, 0.75, 1.9, "rgba(195, 155, 113, 0.085)");
-
-    // Blend seamlessly into #0f090b below the wave crest
-    const fadeGrad = ctx.createLinearGradient(0, anchorY + 4, 0, anchorY + 130);
-    fadeGrad.addColorStop(0, "rgba(15, 9, 11, 0)");
-    fadeGrad.addColorStop(1, "rgba(15, 9, 11, 1)");
-    ctx.fillStyle = fadeGrad;
-    ctx.fillRect(0, anchorY + 4, w, 140);
+    drawRibbon(-20, 15, 0.0028, 0.55, 0, "rgba(87, 48, 34, 0.32)", "rgba(87, 48, 34, 0.12)");
+    drawRibbon(-6, 11, 0.0038, 0.75, 1.9, "rgba(195, 155, 113, 0.12)", "rgba(195, 155, 113, 0.03)");
     ctx.restore();
   };
 
