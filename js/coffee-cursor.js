@@ -44,12 +44,12 @@
   document.body.classList.add("has-coffee-cursor");
 
   const ctx = canvas.getContext("2d");
-  let dpr = Math.min(window.devicePixelRatio || 1, 2);
+  let dpr = Math.min(window.devicePixelRatio || 1, 1.5);
   let width = window.innerWidth;
   let height = window.innerHeight;
 
   const resize = () => {
-    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    dpr = Math.min(window.devicePixelRatio || 1, 1.5);
     width = window.innerWidth;
     height = window.innerHeight;
     canvas.width = Math.floor(width * dpr);
@@ -92,7 +92,7 @@
   let spillCooldown = 0;
 
   const CLICKABLE_SEL =
-    "a, button, [role='tab'], .btn, .btn-wiki, .filter-btn, .wiki-media, .gallery-thumb-btn, .close-lightbox, .scroll-rail-dot, #menu-icon";
+    "a, button, input[type='range'], [role='tab'], .btn, .btn-wiki, .filter-btn, .wiki-media, .gallery-thumb-btn, .close-lightbox, .scroll-rail-dot, #menu-icon, .basket-physics-btn";
 
   const checkRailProximity = (x, y) => {
     const rail = document.getElementById("scrollRail");
@@ -400,11 +400,21 @@
     ctx.restore();
   };
 
+  let wasCursorDirty = true;
   let last = performance.now();
   const tick = (now) => {
     const dt = Math.min(0.032, (now - last) / 1000);
     last = now;
 
+    if (!visible && steam.length === 0 && drops.length === 0) {
+      if (wasCursorDirty) {
+        ctx.clearRect(0, 0, width, height);
+        wasCursorDirty = false;
+      }
+      requestAnimationFrame(tick);
+      return;
+    }
+    wasCursorDirty = true;
     ctx.clearRect(0, 0, width, height);
 
     const mvx = (mx - prevMx) / Math.max(dt, 0.004);

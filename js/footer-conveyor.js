@@ -2,14 +2,10 @@
  * Full-width looping conveyor belt above the footer with favorite tools
  * + highlighted white Coffee cup (HTTP 418).
  * - Brisk non-overlapping randomized queue (exiting or ejected items respawn cleanly at left start)
- * - Click once to pop & drop, or grab/throw AND catch icons mid-air while falling!
- * - Message Textarea Basketball Basket:
- *    * Left/right/bottom act as solid collision barriers during BOTH drag & flight; top stays open!
- *    * Blocks cannot be dragged straight through side/bottom borders (must enter/exit via open top rim).
- *    * Inside blocks stay constrained inside the basket floor/walls when shoving downward into liquid.
- *    * Diagonal throws preserve direction & throw force when rebounding/ejecting via liquid buoyancy.
- *    * Holding or bumping blocks keeps them alive; after 15s of inactivity they vanish one by one
- *      starting from the most recently touched block.
+ * - Grab, throw diagonally, catch mid-air, and drop/dunk into the Message Textarea Basket!
+ * - U-shaped collision barriers during both drag & flight + smooth magnetic return around corners.
+ * - Live tunable Physics Sliders (Gravity / Buoyancy / Bounce) + external adoption for Profile Mascot balls.
+ * - Holding/bumping blocks keeps them alive; after 15s idle they fade out one by one starting from last touched.
  * - Click OR hold on the white Coffee cup triggers a circus iris-wipe vignette -> /418.html
  */
 (() => {
@@ -44,6 +40,12 @@
   let nextBlockUid = 1;
   let basketLastActivityAt = performance.now();
   let nextStaggerFadeAt = basketLastActivityAt + BASKET_IDLE_MS;
+
+  const getPhys = () => window.__messageBasket?.getPhysicsConfig?.() || {
+    gravityScale: 1.0,
+    buoyancyScale: 0.72,
+    bounceScale: 0.22,
+  };
 
   const markBasketActivity = (blk = null, now = performance.now()) => {
     basketLastActivityAt = now;
@@ -181,12 +183,17 @@
     item.el.style.transform = `translate3d(${item.x.toFixed(1)}px, 0, 0)`;
   };
 
-  const enqueueAndSpawn = (exitedItem) => {
-    exitedItem.onBelt = false;
-    waitingQueue.push(exitedItem);
-    const pickIdx = Math.floor(Math.random() * waitingQueue.length);
-    const nextItem = waitingQueue.splice(pickIdx, 1)[0];
-    placeAtBeltStart(nextItem);
+  const recycleOrCleanup = (b) => {
+    b.el.remove();
+    if (b.isExternal) {
+      b.onRemove?.();
+    } else if (b.item) {
+      b.item.onBelt = false;
+      waitingQueue.push(b.item);
+      const pickIdx = Math.floor(Math.random() * waitingQueue.length);
+      const nextItem = waitingQueue.splice(pickIdx, 1)[0];
+      placeAtBeltStart(nextItem);
+    }
   };
 
   // Active detached projectiles:
@@ -194,7 +201,6 @@
   const activeBlocks = [];
   const activePairs = new Set();
 
-  // Reset idle timer whenever textarea liquid level changes
   const hookLiquidReset = () => {
     if (window.__messageBasket?.onFillChange) {
       window.__messageBasket.onFillChange(() => {
@@ -209,9 +215,9 @@
   const enterBasket = (b, rect, vxInit = 0, vyInit = 0, opts = {}) => {
     const w = b.w;
     const h = b.h;
-    const r = BLOCK_RADIUS;
-    const dampX = opts.fromInsideDrag ? 0.85 : 0.72;
-    const dampY = opts.fromInsideDrag ? 0.85 : 0.76;
+    const r = b.radius || BLOCK_RADIUS;
+    const dampX = opts.fromInsideDrag ? 0.82 : 0.54;
+    const dampY = opts.fromInsideDrag ? 0.82 : 0.55;
 
     b.mode = "basket";
     b.inBasketZone = true;
@@ -219,7 +225,7 @@
     b.relY = Math.max(r + 2, Math.min(rect.height - r - 4, (b.py + h * 0.5) - rect.top));
     b.vx = vxInit * dampX;
     b.vy = vyInit * dampY;
-    b.throwPower = Math.hypot(vxInit, vyInit);
+    b.throwPower = opts.fromInsideDrag ? Math.hypot(vxInit, vyInit) : Math.hypot(vxInit, vyInit) * 0.65;
     b.preferredVx = b.vx;
     b.maxDepth = 0;
     b.poppedAtSurface = false;
@@ -228,27 +234,28 @@
     b.fadeAlpha = 1;
     b.el.style.opacity = "1";
     markBasketActivity(b);
+    window.__messageBasket?.unlockPhysicsPanel?.();
 
     const fill = window.__messageBasket?.getFill?.() || 0;
     if (fill > 0.05) {
       const surfaceY = window.__messageBasket.getSurfaceY();
+      const maxSubmersion = Math.max(46, rect.bottom - r - surfaceY);
       const cy = rect.top + b.relY;
       if (cy > surfaceY) {
-        const depthRatio = Math.min(1, (cy - surfaceY) / Math.max(42, rect.height * 0.68));
-        b.maxDepth = depthRatio;
+        b.maxDepth = Math.min(1, (cy - surfaceY) / maxSubmersion);
       }
     }
   };
 
   /**
    * Constrain dragged block center against the U-shaped basket walls:
-   * - Inside (`b.inBasketZone === true`): bounded on left/right/bottom, free to exit upward through open top.
-   * - Outside (`b.inBasketZone === false`): blocked from entering across left/right/bottom walls;
-   *   may only enter straight down through the open top rim.
+   * - Inside (`b.inBasketZone === true`): bounded left/right/bottom, free out open top.
+   * - Outside (`b.inBasketZone === false`): blocked across left/right/bottom walls;
+   *   may only enter down through open top rim.
    */
   const constrainDragCenter = (b, prevCX, prevCY, rawCX, rawCY, bRect) => {
     if (!bRect) return { cx: rawCX, cy: rawCY };
-    const r = BLOCK_RADIUS;
+    const r = b.radius || BLOCK_RADIUS;
 
     if (b.inBasketZone) {
       const cx = Math.max(bRect.left + r + 4, Math.min(bRect.right - r - 4, rawCX));
@@ -259,7 +266,6 @@
       return { cx, cy };
     }
 
-    // Check legitimate entry downward across open top rim
     if (
       prevCY <= bRect.top + r * 0.45 &&
       rawCY > bRect.top &&
@@ -273,7 +279,6 @@
       };
     }
 
-    // Otherwise outside: keep block strictly outside the left, right, and bottom barriers
     const leftOut = bRect.left - r;
     const rightOut = bRect.right + r;
     const bottomOut = bRect.bottom + r;
@@ -289,7 +294,6 @@
       if (prevCX >= rightOut - 8) {
         return { cx: rightOut, cy: rawCY };
       }
-      // Fallback: push to closest outer wall (left, right, or bottom)
       const dLeft = rawCX - leftOut;
       const dRight = rightOut - rawCX;
       const dBottom = bottomOut - rawCY;
@@ -305,45 +309,13 @@
     return { cx: rawCX, cy: rawCY };
   };
 
-  const spawnInteractiveBlock = (item, startEvent, initialRect) => {
-    const proj = makeItemEl(item.def, "conveyor-projectile");
-    proj.style.width = `${initialRect.width}px`;
-    proj.style.height = `${initialRect.height}px`;
-    document.body.appendChild(proj);
-
-    const b = {
-      uid: nextBlockUid++,
-      item,
-      el: proj,
-      w: initialRect.width,
-      h: initialRect.height,
-      px: initialRect.left,
-      py: initialRect.top,
-      relX: 0,
-      relY: 0,
-      vx: 0,
-      vy: 0,
-      rot: 0,
-      spin: 0,
-      mode: "drag",
-      inBasketZone: false,
-      lastTouchedAt: performance.now(),
-      maxDepth: 0,
-      throwPower: 0,
-      preferredVx: 0,
-      poppedAtSurface: false,
-      ejectedOut: false,
-      noReenterUntil: 0,
-      seed: Math.random() * Math.PI * 2,
-      fadingOut: false,
-      fadeAlpha: 1,
-    };
-    activeBlocks.push(b);
+  const attachDragBehavior = (b) => {
+    const proj = b.el;
 
     const removeBlock = () => {
       const idx = activeBlocks.indexOf(b);
       if (idx !== -1) activeBlocks.splice(idx, 1);
-      proj.remove();
+      recycleOrCleanup(b);
     };
 
     const beginDrag = (evDown) => {
@@ -368,6 +340,9 @@
       b.mode = "drag";
       b.poppedAtSurface = false;
       b.ejectedOut = false;
+      b.isMagnetLagging = false;
+      b.dragBaseRot = b.rot;
+      b.dragTilt = 0;
       markBasketActivity(b);
       proj.classList.add("is-held-air");
       window.__coffeeDragging = true;
@@ -377,6 +352,10 @@
 
       const offsetX = evDown.clientX - b.px;
       const offsetY = evDown.clientY - b.py;
+      b.dragRawCX = evDown.clientX - offsetX + b.w * 0.5;
+      b.dragRawCY = evDown.clientY - offsetY + b.h * 0.5;
+      b.dragVx = 0;
+      b.dragVy = 0;
 
       let vx = 0;
       let vy = 0;
@@ -387,7 +366,7 @@
       let finished = false;
       let holdTimer = null;
 
-      proj.style.transform = `translate3d(${b.px}px, ${b.py}px, 0) rotate(${b.rot.toFixed(1)}deg) scale(1.12)`;
+      proj.style.transform = `translate3d(${b.px}px, ${b.py}px, 0) rotate(${b.rot.toFixed(1)}deg) scale(1.1)`;
 
       const cleanupListeners = () => {
         clearTimeout(holdTimer);
@@ -407,11 +386,10 @@
         cleanupListeners();
         const curRect = proj.getBoundingClientRect();
         removeBlock();
-        enqueueAndSpawn(item);
         triggerCircusIris418(curRect);
       };
 
-      if (item.def.isCoffee) {
+      if (!b.isExternal && b.item?.def?.isCoffee) {
         holdTimer = setTimeout(() => {
           if (!finished && movedDist < 36) {
             activateCoffee();
@@ -430,17 +408,10 @@
         vx = vx * 0.35 + (dx / dt) * 0.65;
         vy = vy * 0.35 + (dy / dt) * 0.65;
 
-        const prevCX = b.px + b.w * 0.5;
-        const prevCY = b.py + b.h * 0.5;
-        const rawCX = ev.clientX - offsetX + b.w * 0.5;
-        const rawCY = ev.clientY - offsetY + b.h * 0.5;
-        const bRect = window.__messageBasket?.getRect?.() || null;
-        const constrained = constrainDragCenter(b, prevCX, prevCY, rawCX, rawCY, bRect);
-
-        b.px = constrained.cx - b.w * 0.5;
-        b.py = constrained.cy - b.h * 0.5;
-        b.rot = Math.max(-24, Math.min(24, vx * 0.018));
-        proj.style.transform = `translate3d(${b.px}px, ${b.py}px, 0) rotate(${b.rot.toFixed(1)}deg) scale(1.14)`;
+        b.dragVx = vx;
+        b.dragVy = vy;
+        b.dragRawCX = ev.clientX - offsetX + b.w * 0.5;
+        b.dragRawCY = ev.clientY - offsetY + b.h * 0.5;
 
         lastX = ev.clientX;
         lastY = ev.clientY;
@@ -456,25 +427,23 @@
 
         // Tap / click without throwing
         if (movedDist < 14) {
-          if (item.def.isCoffee) {
+          if (!b.isExternal && b.item?.def?.isCoffee) {
             const curRect = proj.getBoundingClientRect();
             removeBlock();
-            enqueueAndSpawn(item);
             triggerCircusIris418(curRect);
             return;
           }
           if (b.inBasketZone && bRect) {
-            enterBasket(b, bRect, (Math.random() - 0.5) * 90, -180, { fromInsideDrag: true });
+            enterBasket(b, bRect, (Math.random() - 0.5) * 80, -140, { fromInsideDrag: true });
           } else {
             b.mode = "air";
             b.vx = (Math.random() - 0.5) * 90;
-            b.vy = -240;
-            b.spin = (Math.random() - 0.5) * 260;
+            b.vy = -220;
+            b.spin = (Math.random() - 0.5) * 240;
           }
           return;
         }
 
-        // Released while inside basket boundaries -> stay in basket physics (can toss up out of hoop too!)
         if (b.inBasketZone && bRect) {
           enterBasket(b, bRect, vx, vy, { fromInsideDrag: true });
           return;
@@ -495,7 +464,113 @@
     };
 
     proj.addEventListener("pointerdown", beginDrag);
+    return beginDrag;
+  };
+
+  const spawnInteractiveBlock = (item, startEvent, initialRect) => {
+    const proj = makeItemEl(item.def, "conveyor-projectile");
+    proj.style.width = `${initialRect.width}px`;
+    proj.style.height = `${initialRect.height}px`;
+    document.body.appendChild(proj);
+
+    const b = {
+      uid: nextBlockUid++,
+      item,
+      isExternal: false,
+      onRemove: null,
+      el: proj,
+      w: initialRect.width,
+      h: initialRect.height,
+      radius: BLOCK_RADIUS,
+      px: initialRect.left,
+      py: initialRect.top,
+      relX: 0,
+      relY: 0,
+      vx: 0,
+      vy: 0,
+      rot: 0,
+      spin: 0,
+      mode: "drag",
+      inBasketZone: false,
+      isMagnetLagging: false,
+      dragBaseRot: 0,
+      dragTilt: 0,
+      dragRawCX: initialRect.left + initialRect.width * 0.5,
+      dragRawCY: initialRect.top + initialRect.height * 0.5,
+      dragVx: 0,
+      dragVy: 0,
+      lastTouchedAt: performance.now(),
+      maxDepth: 0,
+      throwPower: 0,
+      preferredVx: 0,
+      poppedAtSurface: false,
+      ejectedOut: false,
+      noReenterUntil: 0,
+      seed: Math.random() * Math.PI * 2,
+      fadingOut: false,
+      fadeAlpha: 1,
+    };
+    activeBlocks.push(b);
+
+    const beginDrag = attachDragBehavior(b);
     beginDrag(startEvent);
+  };
+
+  // Expose adoption bridge so Profile Mascot balls from script.js seamlessly enter the basket!
+  window.__messageBasketPhysics = {
+    adoptExternal: ({ el, vx, vy, rot, spin, size = 80, onRemove }) => {
+      const bRect = window.__messageBasket?.getRect?.();
+      if (!bRect || transitioning) return false;
+      if (!el.parentNode) document.body.appendChild(el);
+      el.style.width = `${size}px`;
+      el.style.height = `${size}px`;
+      const curRect = el.getBoundingClientRect();
+      const cx = curRect.left + curRect.width * 0.5;
+      const cy = curRect.top + curRect.height * 0.5;
+      const r = size * 0.5;
+
+      const b = {
+        uid: nextBlockUid++,
+        item: null,
+        isExternal: true,
+        onRemove: onRemove || null,
+        el,
+        w: size,
+        h: size,
+        radius: r,
+        px: cx - r,
+        py: cy - r,
+        relX: 0,
+        relY: 0,
+        vx: vx || 0,
+        vy: vy || 0,
+        rot: rot || 0,
+        spin: spin || 0,
+        mode: "basket",
+        inBasketZone: true,
+        isMagnetLagging: false,
+        dragBaseRot: rot || 0,
+        dragTilt: 0,
+        dragRawCX: cx,
+        dragRawCY: cy,
+        dragVx: 0,
+        dragVy: 0,
+        lastTouchedAt: performance.now(),
+        maxDepth: 0,
+        throwPower: Math.hypot(vx || 0, vy || 0),
+        preferredVx: vx || 0,
+        poppedAtSurface: false,
+        ejectedOut: false,
+        noReenterUntil: 0,
+        seed: Math.random() * Math.PI * 2,
+        fadingOut: false,
+        fadeAlpha: 1,
+      };
+      activeBlocks.push(b);
+      attachDragBehavior(b);
+      enterBasket(b, bRect, vx || 0, vy || 0, { fromHoopDrop: true });
+      return true;
+    },
   };
 
   items.forEach((item) => {
@@ -512,7 +587,7 @@
     beltWidth = conveyor.clientWidth || window.innerWidth;
   });
 
-  // --- Unified 60fps Loop: Conveyor Belt + Air Projectiles + Basket Physics ---
+  // --- Unified 60fps Loop: Conveyor Belt + Smooth Magnet Drag + Air + Basket Physics ---
   let last = performance.now();
   const tick = (now) => {
     const dt = Math.min(0.032, (now - last) / 1000);
@@ -524,13 +599,16 @@
         if (!item.onBelt) continue;
         item.x += BELT_SPEED * dt;
         if (item.x > beltWidth + 90) {
-          enqueueAndSpawn(item);
+          item.onBelt = false;
+          waitingQueue.push(item);
+          const pickIdx = Math.floor(Math.random() * waitingQueue.length);
+          const nextItem = waitingQueue.splice(pickIdx, 1)[0];
+          placeAtBeltStart(nextItem);
           continue;
         }
         item.el.style.transform = `translate3d(${item.x.toFixed(1)}px, 0, 0)`;
       }
 
-      // Pause basket inactivity expiration while user holds any block
       const anyDragging = activeBlocks.some((blk) => blk.mode === "drag");
       if (anyDragging) {
         markBasketActivity(null, now);
@@ -539,37 +617,72 @@
       const bRect = window.__messageBasket?.getRect?.() || null;
       const bFill = window.__messageBasket?.getFill?.() || 0;
       const bSurfaceY = bRect ? bRect.top + bRect.height * (1 - bFill) : 0;
+      const phys = getPhys();
+      const gScale = phys.gravityScale;
+      const bScale = phys.buoyancyScale;
+      const bounceVal = phys.bounceScale;
 
-      // 2. Update airborne projectiles & basket blocks
+      // 2. Update dragged blocks (magnetic corner glide), air projectiles & basket blocks
       for (let i = activeBlocks.length - 1; i >= 0; i--) {
         const b = activeBlocks[i];
-        if (b.mode === "drag") continue;
+        const r = b.radius || BLOCK_RADIUS;
+
+        if (b.mode === "drag") {
+          const curCX = b.px + b.w * 0.5;
+          const curCY = b.py + b.h * 0.5;
+          const rawGap = Math.hypot(b.dragRawCX - curCX, b.dragRawCY - curCY);
+
+          if (rawGap > 24) {
+            b.isMagnetLagging = true;
+          }
+
+          let nextPos;
+          if (b.isMagnetLagging) {
+            // Smooth exponential magnetic pull while STILL respecting wall barriers on each step
+            const pull = 1 - Math.exp(-13 * dt);
+            const interpX = curCX + (b.dragRawCX - curCX) * pull;
+            const interpY = curCY + (b.dragRawCY - curCY) * pull;
+            nextPos = constrainDragCenter(b, curCX, curCY, interpX, interpY, bRect);
+            if (Math.hypot(b.dragRawCX - nextPos.cx, b.dragRawCY - nextPos.cy) < 3.5) {
+              b.isMagnetLagging = false;
+            }
+          } else {
+            nextPos = constrainDragCenter(b, curCX, curCY, b.dragRawCX, b.dragRawCY, bRect);
+          }
+
+          b.px = nextPos.cx - b.w * 0.5;
+          b.py = nextPos.cy - b.h * 0.5;
+          const targetTilt = Math.max(-20, Math.min(20, b.dragVx * 0.015));
+          b.dragTilt = b.dragTilt * 0.7 + targetTilt * 0.3;
+          b.rot = b.dragBaseRot + b.dragTilt;
+          b.el.style.transform = `translate3d(${b.px.toFixed(1)}px, ${b.py.toFixed(1)}px, 0) rotate(${b.rot.toFixed(1)}deg) scale(1.12)`;
+          continue;
+        }
 
         if (b.mode === "air") {
           const prevCX = b.px + b.w * 0.5;
           const prevCY = b.py + b.h * 0.5;
 
-          b.vy += 1750 * dt;
+          b.vy += 1750 * gScale * dt;
           b.px += b.vx * dt;
           b.py += b.vy * dt;
           b.rot += b.spin * dt;
 
           let cx = b.px + b.w * 0.5;
           let cy = b.py + b.h * 0.5;
-          const r = BLOCK_RADIUS;
 
           // Basketball hoop & outer wall collisions with Message Textarea
           if (bRect) {
             const canEnterHoop = now >= b.noReenterUntil;
-            const insideHoriz = cx >= bRect.left + r * 0.55 && cx <= bRect.right - r * 0.55;
+            const insideHoriz = cx >= bRect.left + r * 0.45 && cx <= bRect.right - r * 0.45;
 
             // A) Top open hoop entry (falling downward through top rim)
-            if (canEnterHoop && prevCY <= bRect.top + 10 && cy >= bRect.top - 2 && b.vy > 0 && insideHoriz) {
+            if (canEnterHoop && prevCY <= bRect.top + 12 && cy >= bRect.top - 2 && b.vy > 0 && insideHoriz) {
               enterBasket(b, bRect, b.vx, b.vy);
               continue;
             }
 
-            // B) Top-left / Top-right rim corner circle colliders (realistic basketball rim bounces!)
+            // B) Top-left / Top-right rim corner circle colliders
             const corners = [
               { x: bRect.left, y: bRect.top },
               { x: bRect.right, y: bRect.top },
@@ -587,9 +700,9 @@
                 b.py = cy - b.h * 0.5;
                 const dot = b.vx * nx + b.vy * ny;
                 if (dot < 0) {
-                  b.vx = (b.vx - 1.72 * dot * nx);
-                  b.vy = (b.vy - 1.72 * dot * ny);
-                  b.spin = b.vx * 0.55;
+                  b.vx = b.vx - 1.65 * dot * nx;
+                  b.vy = b.vy - 1.65 * dot * ny;
+                  b.spin = b.vx * 0.5;
                 }
               }
             }
@@ -599,16 +712,16 @@
               if (prevCY >= bRect.bottom + r - 12 || (b.vy < 0 && prevCY > bRect.bottom)) {
                 cy = bRect.bottom + r;
                 b.py = cy - b.h * 0.5;
-                b.vy = Math.abs(b.vy) * 0.72;
-                b.vx += (Math.random() - 0.5) * 35;
+                b.vy = Math.abs(b.vy) * 0.65;
+                b.vx += (Math.random() - 0.5) * 30;
               } else if (prevCX <= bRect.left) {
                 cx = bRect.left - r;
                 b.px = cx - b.w * 0.5;
-                b.vx = -Math.abs(b.vx) * 0.72;
+                b.vx = -Math.abs(b.vx) * 0.68;
               } else if (prevCX >= bRect.right) {
                 cx = bRect.right + r;
                 b.px = cx - b.w * 0.5;
-                b.vx = Math.abs(b.vx) * 0.72;
+                b.vx = Math.abs(b.vx) * 0.68;
               }
             }
           }
@@ -624,8 +737,7 @@
 
           if (offScreen) {
             activeBlocks.splice(i, 1);
-            b.el.remove();
-            enqueueAndSpawn(b.item);
+            recycleOrCleanup(b);
           }
         } else if (b.mode === "basket") {
           if (!bRect) {
@@ -633,7 +745,6 @@
             continue;
           }
 
-          const r = BLOCK_RADIUS;
           const cyWorld = bRect.top + b.relY;
 
           // Fade-out animation
@@ -641,8 +752,7 @@
             b.fadeAlpha -= dt * 3.0;
             if (b.fadeAlpha <= 0) {
               activeBlocks.splice(i, 1);
-              b.el.remove();
-              enqueueAndSpawn(b.item);
+              recycleOrCleanup(b);
               continue;
             }
             b.el.style.opacity = b.fadeAlpha.toFixed(2);
@@ -652,51 +762,52 @@
             continue;
           }
 
-          // Buoyancy vs Gravity inside Basket
+          // Buoyancy vs Gravity inside Basket (tuned via sliders)
           if (b.poppedAtSurface) {
-            // Post-pop upward trajectory inside upper walls until escaping open top rim
-            b.vy += 1750 * dt;
+            b.vy += 1750 * gScale * dt;
             b.vx *= Math.pow(0.996, dt * 60);
             b.rot += b.spin * dt;
           } else if (bFill > 0.05 && cyWorld > bSurfaceY - 4) {
-            const depthRatio = Math.min(1, Math.max(0, cyWorld - bSurfaceY) / Math.max(42, bRect.height * 0.68));
+            const maxSubmersion = Math.max(46, bRect.bottom - r - bSurfaceY);
+            const depthRatio = Math.min(1, Math.max(0, cyWorld - bSurfaceY) / maxSubmersion);
             b.maxDepth = Math.max(b.maxDepth, depthRatio);
 
-            if (b.maxDepth >= 0.26) {
-              // Deep submersion: allow forceful downward/diagonal plunges to dive & ricochet first,
-              // while buoyancy builds pressure upward and preserves horizontal throw direction!
-              const downwardDrag = b.vy > 0 ? Math.pow(0.96, dt * 60) : 1;
-              b.vy = b.vy * downwardDrag - (1450 + b.maxDepth * 2350 + Math.min(600, b.throwPower * 0.3)) * dt;
+            // Eject ONLY when plunged near the very bottom OR slammed down hard inside!
+            const canEject = b.maxDepth >= 0.68 || (b.throwPower > 620 && b.maxDepth >= 0.45);
+
+            if (canEject) {
+              const downwardDrag = b.vy > 0 ? Math.pow(0.955, dt * 60) : 1;
+              const pushUp = (1180 + b.maxDepth * 1650 + Math.min(380, b.throwPower * 0.22)) * bScale;
+              b.vy = b.vy * downwardDrag - pushUp * dt;
               b.vx *= Math.pow(0.992, dt * 60);
               b.rot += b.vx * 0.08 * dt;
 
-              // Trigger strong diagonal/force-aware pop once rising through the surface!
               if (cyWorld <= bSurfaceY + 8 && b.vy < -55) {
                 b.poppedAtSurface = true;
                 b.ejectedOut = true;
                 const distToTop = Math.max(0, cyWorld - bRect.top);
-                const extraPower = Math.min(520, b.throwPower * 0.28 + b.maxDepth * 360);
-                b.vy = -(Math.sqrt(2 * 1750 * (distToTop + 520)) + extraPower * 0.45);
+                const liftTarget = distToTop + 230 * bScale + b.maxDepth * 140 * bScale;
+                b.vy = -Math.sqrt(2 * (1750 * gScale) * Math.max(120, liftTarget));
 
-                const baseVx = Math.abs(b.vx) >= 25 ? b.vx : b.preferredVx;
-                if (Math.abs(baseVx) >= 25) {
-                  const magX = Math.max(Math.abs(baseVx) * 1.28, 175 + b.maxDepth * 140);
-                  b.vx = Math.sign(baseVx) * Math.min(980, magX);
+                const baseVx = Math.abs(b.vx) >= 22 ? b.vx : b.preferredVx;
+                if (Math.abs(baseVx) >= 22) {
+                  const magX = Math.max(Math.abs(baseVx) * (0.95 + 0.2 * bScale), 130 * bScale);
+                  b.vx = Math.sign(baseVx) * Math.min(860, magX);
                 } else {
-                  b.vx = (Math.sin(b.seed * 7.3) >= 0 ? 1 : -1) * (110 + Math.random() * 140);
+                  b.vx = (Math.sin(b.seed * 7.3) >= 0 ? 1 : -1) * (85 + Math.random() * 110) * bScale;
                 }
-                b.spin = Math.max(-460, Math.min(460, b.vx * 0.45));
+                b.spin = Math.max(-400, Math.min(400, b.vx * 0.42));
               }
             } else {
-              // Shallow surface drop: floats calmly near the surface
-              const targetRelY = (bSurfaceY - bRect.top) + Math.sin(now * 0.004 + b.seed) * 2.8;
-              b.vy += (targetRelY - b.relY) * 28 * dt - b.vy * 6.5 * dt;
-              b.vx *= Math.pow(0.95, dt * 60);
-              b.rot = Math.sin(now * 0.003 + b.seed) * 6;
+              // Shallow or moderate submersion: float calmly near surface without ejecting out!
+              const targetRelY = (bSurfaceY - bRect.top) + Math.sin(now * 0.004 + b.seed) * 2.6;
+              b.vy += (targetRelY - b.relY) * (20 * bScale + 8) * dt - b.vy * 6.5 * dt;
+              b.vx *= Math.pow(0.94, dt * 60);
+              b.rot = Math.sin(now * 0.003 + b.seed) * 5;
             }
           } else {
-            // Above liquid or empty textarea: normal gravity
-            b.vy += 1750 * dt;
+            // Above liquid or empty textarea
+            b.vy += 1750 * gScale * dt;
             b.vx *= Math.pow(0.99, dt * 60);
             b.rot += b.vx * 0.05 * dt;
           }
@@ -704,8 +815,8 @@
           b.relX += b.vx * dt;
           b.relY += b.vy * dt;
 
-          // Escape through open top rim into "air" mode cleanly!
-          if (b.relY <= 2 && b.vy < -60) {
+          // Escape through open top rim cleanly
+          if (b.relY <= 2 && b.vy < -55) {
             b.mode = "air";
             b.px = bRect.left + b.relX - b.w * 0.5;
             b.py = bRect.top + b.relY - b.h * 0.5;
@@ -714,36 +825,39 @@
           }
 
           // Inside walls: Left, Right, Bottom (Top stays OPEN!)
-          const wallRestitution = b.poppedAtSurface || Math.hypot(b.vx, b.vy) > 140 ? 0.72 : 0.34;
+          const wallRest = b.poppedAtSurface ? 0.65 : Math.min(0.85, bounceVal + 0.14);
           if (b.relX < r + 4) {
             b.relX = r + 4;
-            b.vx = Math.abs(b.vx) * wallRestitution;
+            b.vx = Math.abs(b.vx) * wallRest;
             b.preferredVx = b.vx;
           } else if (b.relX > bRect.width - r - 4) {
             b.relX = bRect.width - r - 4;
-            b.vx = -Math.abs(b.vx) * wallRestitution;
+            b.vx = -Math.abs(b.vx) * wallRest;
             b.preferredVx = b.vx;
           }
           if (b.relY > bRect.height - r - 4) {
             b.relY = bRect.height - r - 4;
-            const floorBounce = Math.abs(b.vy) > 180 ? 0.48 : 0.25;
-            b.vy = -Math.abs(b.vy) * floorBounce;
-            b.vx *= 0.94;
+            const floorRest = b.throwPower > 580 && b.vy > 320 ? Math.min(0.65, bounceVal + 0.25) : bounceVal;
+            b.vy = -Math.abs(b.vy) * floorRest;
+            b.vx *= 0.92;
             b.rot *= 0.85;
           }
         }
       }
 
-      // 3. Pairwise block-to-block collisions inside the basket & successive fade scheduler
+      // 3. Pairwise circle collisions inside basket (supports mixed sizes) & successive fade scheduler
       if (bRect) {
         const basketList = activeBlocks.filter((b) => b.mode === "basket" && !b.fadingOut);
-        const minDist = BLOCK_RADIUS * 2;
         const stillActivePairs = new Set();
 
         for (let a = 0; a < basketList.length; a++) {
           for (let c = a + 1; c < basketList.length; c++) {
             const b1 = basketList[a];
             const b2 = basketList[c];
+            const r1 = b1.radius || BLOCK_RADIUS;
+            const r2 = b2.radius || BLOCK_RADIUS;
+            const minDist = r1 + r2;
+
             let dx = b2.relX - b1.relX;
             let dy = b2.relY - b1.relY;
             let dist = Math.hypot(dx, dy);
@@ -776,20 +890,18 @@
               }
 
               if (velAlongNormal < 0) {
-                const j = -(1 + 0.38) * velAlongNormal * 0.5;
+                const j = -(1 + bounceVal) * velAlongNormal * 0.5;
                 b1.vx -= j * nx;
                 b1.vy -= j * ny;
                 b2.vx += j * nx;
                 b2.vy += j * ny;
               }
 
-              const r = BLOCK_RADIUS;
-              [b1, b2].forEach((blk) => {
-                blk.relX = Math.max(r + 4, Math.min(bRect.width - r - 4, blk.relX));
-                blk.relY = Math.min(bRect.height - r - 4, blk.relY);
-              });
+              b1.relX = Math.max(r1 + 4, Math.min(bRect.width - r1 - 4, b1.relX));
+              b1.relY = Math.min(bRect.height - r1 - 4, b1.relY);
+              b2.relX = Math.max(r2 + 4, Math.min(bRect.width - r2 - 4, b2.relX));
+              b2.relY = Math.min(bRect.height - r2 - 4, b2.relY);
             } else if (dist < minDist + 6 && activePairs.has(pairKey)) {
-              // Hysteresis prevents gentle liquid bobbing from re-triggering contact infinitely
               stillActivePairs.add(pairKey);
             }
           }
@@ -798,14 +910,13 @@
         activePairs.clear();
         stillActivePairs.forEach((k) => activePairs.add(k));
 
-        // Successive expiration: after 15s of inactivity, fade blocks one-by-one starting with last touched
+        // Successive expiration: after 15s idle, fade out starting from last touched block
         if (basketList.length > 0 && !anyDragging && now >= nextStaggerFadeAt) {
           const ordered = [...basketList].sort((a, c) => c.lastTouchedAt - a.lastTouchedAt);
           ordered[0].fadingOut = true;
           nextStaggerFadeAt = now + BASKET_STAGGER_MS;
         }
 
-        // Apply final transforms for all non-fading basket blocks
         for (const b of basketList) {
           if (b.fadingOut) continue;
           const wx = bRect.left + b.relX - b.w * 0.5;

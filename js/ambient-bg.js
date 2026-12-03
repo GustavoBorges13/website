@@ -23,19 +23,18 @@
   const ctx = canvas.getContext("2d");
   let w = window.innerWidth;
   let h = window.innerHeight;
-  let dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+  // Background gradients/stars look identical at 1x DPR while cutting fillrate by up to 4x on HiDPI
+  const dpr = 1;
 
   const homeEl = document.getElementById("home");
   let homeH = homeEl ? homeEl.offsetHeight : h;
 
   const resize = () => {
-    dpr = Math.min(window.devicePixelRatio || 1, 1.5);
     w = window.innerWidth;
     h = window.innerHeight;
     homeH = homeEl ? homeEl.offsetHeight : h;
-    canvas.width = Math.floor(w * dpr);
-    canvas.height = Math.floor(h * dpr);
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    canvas.width = w;
+    canvas.height = h;
   };
   resize();
   window.addEventListener("resize", resize);
@@ -70,13 +69,29 @@
     };
   });
 
+  const makeDustSprite = (rgb, alpha) => {
+    const s = 64;
+    const c = document.createElement("canvas");
+    c.width = s;
+    c.height = s;
+    const sctx = c.getContext("2d");
+    const g = sctx.createRadialGradient(s * 0.5, s * 0.5, 1, s * 0.5, s * 0.5, s * 0.5);
+    g.addColorStop(0, `rgba(${rgb}, ${alpha})`);
+    g.addColorStop(1, `rgba(${rgb}, 0)`);
+    sctx.fillStyle = g;
+    sctx.fillRect(0, 0, s, s);
+    return c;
+  };
+  const dustWarmSprite = makeDustSprite("195, 155, 113", 0.035);
+  const dustCoolSprite = makeDustSprite("180, 198, 255", 0.032);
+
   const dustCount = 12;
   const cosmicDust = Array.from({ length: dustCount }, () => ({
     x: Math.random(),
     y: Math.random(),
     r: 18 + Math.random() * 32,
     depth: 0.28 + Math.random() * 0.25,
-    alpha: 0.018 + Math.random() * 0.022,
+    alpha: 0.5 + Math.random() * 0.5,
     warm: Math.random() > 0.5,
   }));
 
@@ -163,19 +178,16 @@
       ctx.clip();
     }
 
-    // Soft cosmic nebula wisps
+    // Soft cosmic nebula wisps (pre-rendered sprites: zero per-frame gradient allocations)
     for (const d of cosmicDust) {
       const sx = d.x * w;
       const rawY = d.y * wrapH - sy * d.depth;
       const screenY = ((rawY % wrapH) + wrapH) % wrapH - 60;
       if (screenY < -d.r || screenY > h + d.r) continue;
-      const g = ctx.createRadialGradient(sx, screenY, 2, sx, screenY, d.r);
-      const col = d.warm ? "195, 155, 113" : "180, 198, 255";
-      g.addColorStop(0, `rgba(${col}, ${(d.alpha * spaceAlpha).toFixed(4)})`);
-      g.addColorStop(1, `rgba(${col}, 0)`);
-      ctx.fillStyle = g;
-      ctx.fillRect(sx - d.r, screenY - d.r, d.r * 2, d.r * 2);
+      ctx.globalAlpha = d.alpha * spaceAlpha;
+      ctx.drawImage(d.warm ? dustWarmSprite : dustCoolSprite, sx - d.r, screenY - d.r, d.r * 2, d.r * 2);
     }
+    ctx.globalAlpha = 1;
 
     // Parallax stars moving upward as user scrolls down
     for (const s of stars) {

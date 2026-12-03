@@ -1191,6 +1191,7 @@ const ProfileEgg = (() => {
       clearTimeout(restoreTimer);
       suppressClick = false;
 
+      const slotAsset = activeEggAsset;
       const originRect = penguinBox.getBoundingClientRect();
       const size = originRect.width;
 
@@ -1200,7 +1201,7 @@ const ProfileEgg = (() => {
       proj.style.height = `${size}px`;
       proj.style.left = `${originRect.left}px`;
       proj.style.top = `${originRect.top}px`;
-      proj.innerHTML = `<img src="${activeEggAsset.src}" alt="${activeEggAsset.label}" draggable="false" />`;
+      proj.innerHTML = `<img src="${slotAsset.src}" alt="${slotAsset.label}" draggable="false" />`;
       proj.addEventListener("dragstart", (ev) => ev.preventDefault());
       document.body.appendChild(proj);
 
@@ -1208,39 +1209,127 @@ const ProfileEgg = (() => {
 
       let px = originRect.left;
       let py = originRect.top;
+      let worldX = px + window.scrollX;
+      let worldY = py + window.scrollY;
       let rot = 0;
       let fallRaf = 0;
       let airborne = false;
+      let isThisHeld = false;
+      let slotRestored = false;
+      let adopted = false;
+
+      const scheduleSlotRestore = (delay = 1200) => {
+        if (slotRestored) return;
+        slotRestored = true;
+        setTimeout(() => restoreAvatar(true), delay);
+      };
+
+      const adoptIntoBasket = (vxInit, vyInit, spinInit = 0) => {
+        if (adopted) return false;
+        if (!window.__messageBasketPhysics?.adoptExternal) return false;
+        adopted = true;
+        cancelAnimationFrame(fallRaf);
+        proj.removeEventListener("pointerdown", beginProjDrag);
+        proj.style.left = "0px";
+        proj.style.top = "0px";
+        // Smoothly size down into an interactive 80px basket ball while preserving center
+        const cx = worldX - window.scrollX + size * 0.5;
+        const cy = worldY - window.scrollY + size * 0.5;
+        proj.style.transform = `translate3d(${(cx - 40).toFixed(1)}px, ${(cy - 40).toFixed(1)}px, 0) rotate(${rot.toFixed(1)}deg)`;
+        const ok = window.__messageBasketPhysics.adoptExternal({
+          el: proj,
+          vx: vxInit,
+          vy: vyInit,
+          rot,
+          spin: spinInit,
+          size: 80,
+          onRemove: () => {},
+        });
+        if (ok) {
+          scheduleSlotRestore(900);
+          return true;
+        }
+        adopted = false;
+        return false;
+      };
 
       const startProjFall = (vxInit, vyInit) => {
         airborne = true;
+        worldX = px + window.scrollX;
+        worldY = py + window.scrollY;
         let vx = vxInit;
         let vy = vyInit;
         const spin = Math.max(-420, Math.min(420, vx * 0.35 + (Math.random() - 0.5) * 140));
         let prev = performance.now();
 
         const step = (now) => {
-          if (dragging) return;
+          if (isThisHeld || adopted) return;
           const dt = Math.min(0.032, (now - prev) / 1000);
           prev = now;
+
+          const prevWorldCX = worldX + size * 0.5;
+          const prevWorldCY = worldY + size * 0.5;
+
           vy += 1850 * dt;
-          px += vx * dt;
-          py += vy * dt;
+          worldX += vx * dt;
+          worldY += vy * dt;
           rot += spin * dt;
 
+          // Bounce off viewport Left and Right screen walls!
+          const minWorldX = window.scrollX;
+          const maxWorldX = window.scrollX + Math.max(0, window.innerWidth - size);
+          if (worldX < minWorldX) {
+            worldX = minWorldX;
+            vx = Math.abs(vx) * 0.78;
+          } else if (worldX > maxWorldX) {
+            worldX = maxWorldX;
+            vx = -Math.abs(vx) * 0.78;
+          }
+
+          // Check world-coordinate entry / rebound with Message Textarea Basket (works even without scrolling down!)
+          const docRect = window.__messageBasket?.getDocRect?.();
+          if (docRect) {
+            const worldCX = worldX + size * 0.5;
+            const worldCY = worldY + size * 0.5;
+            const rimHalfPad = Math.min(42, size * 0.25);
+            const insideHoriz = worldCX >= docRect.left + rimHalfPad && worldCX <= docRect.right - rimHalfPad;
+
+            if (prevWorldCY <= docRect.top + 36 && worldCY >= docRect.top - 10 && vy > 0 && insideHoriz) {
+              if (adoptIntoBasket(vx, vy, spin)) return;
+            }
+
+            // Rebound shots off outer bottom/left/right walls of the textarea
+            const rBounce = Math.min(44, size * 0.35);
+            if (worldCX > docRect.left - rBounce && worldCX < docRect.right + rBounce && worldCY > docRect.top + 8 && worldCY < docRect.bottom + rBounce) {
+              if (prevWorldCY >= docRect.bottom + rBounce - 14 || (vy < 0 && prevWorldCY > docRect.bottom)) {
+                worldY = docRect.bottom + rBounce - size * 0.5;
+                vy = Math.abs(vy) * 0.7;
+              } else if (prevWorldCX <= docRect.left) {
+                worldX = docRect.left - rBounce - size * 0.5;
+                vx = -Math.abs(vx) * 0.72;
+              } else if (prevWorldCX >= docRect.right) {
+                worldX = docRect.right + rBounce - size * 0.5;
+                vx = Math.abs(vx) * 0.72;
+              }
+            }
+          }
+
+          px = worldX - window.scrollX;
+          py = worldY - window.scrollY;
           proj.style.left = `${px}px`;
           proj.style.top = `${py}px`;
           proj.style.transform = `rotate(${rot.toFixed(1)}deg)`;
 
-          const outOfBounds =
-            py > window.innerHeight + size + 40 ||
-            py < -size - 520 ||
-            px < -size - 140 ||
-            px > window.innerWidth + 140;
+          // Restore hero slot once projectile leaves hero view so user can hatch more balls!
+          if (!slotRestored && (py > window.innerHeight + 30 || py < -size - 60)) {
+            scheduleSlotRestore(1200);
+          }
 
-          if (outOfBounds) {
+          const docBottomLimit = Math.max(document.documentElement.scrollHeight, window.innerHeight) + size + 160;
+          const outOfDocument = worldY > docBottomLimit || py < -size - 950;
+          if (outOfDocument) {
             proj.remove();
-            setTimeout(() => restoreAvatar(true), 2000);
+            scheduleSlotRestore(800);
             return;
           }
           fallRaf = requestAnimationFrame(step);
@@ -1249,14 +1338,19 @@ const ProfileEgg = (() => {
       };
 
       const beginProjDrag = (evDown) => {
+        if (adopted) return;
         evDown.preventDefault();
         evDown.stopPropagation();
         cancelAnimationFrame(fallRaf);
+        isThisHeld = true;
         dragging = true;
+        px = worldX - window.scrollX;
+        py = worldY - window.scrollY;
         proj.classList.add("is-held-air");
         window.__coffeeDragging = true;
         document.documentElement.classList.add("is-dragging-toy");
         document.body.classList.add("is-dragging-toy");
+        window.__messageBasket?.setHintVisible?.(true);
 
         const offsetX = evDown.clientX - px;
         const offsetY = evDown.clientY - py;
@@ -1284,6 +1378,8 @@ const ProfileEgg = (() => {
 
           px = ev.clientX - offsetX;
           py = ev.clientY - offsetY;
+          worldX = px + window.scrollX;
+          worldY = py + window.scrollY;
           const targetTilt = Math.max(-18, Math.min(18, vx * 0.012));
           tilt = tilt * 0.65 + targetTilt * 0.35;
           rot = baseRot + tilt;
@@ -1300,11 +1396,13 @@ const ProfileEgg = (() => {
           window.removeEventListener("pointermove", onMove);
           window.removeEventListener("pointerup", onUp);
           window.removeEventListener("pointercancel", onUp);
+          isThisHeld = false;
           dragging = false;
           proj.classList.remove("is-held-air");
           window.__coffeeDragging = false;
           document.documentElement.classList.remove("is-dragging-toy");
           document.body.classList.remove("is-dragging-toy");
+          window.__messageBasket?.setHintVisible?.(false);
 
           const throwDist = Math.hypot(px - originRect.left, py - originRect.top);
           const throwSpeed = Math.hypot(vx, vy);
@@ -1316,6 +1414,14 @@ const ProfileEgg = (() => {
             triggerAnim("egg-pop");
             scheduleRestore();
             return;
+          }
+
+          // Check if released directly over the Message Textarea Basket while scrolled there
+          const bRect = window.__messageBasket?.getRect?.();
+          const cx = px + size * 0.5;
+          const cy = py + size * 0.5;
+          if (bRect && cx >= bRect.left && cx <= bRect.right && cy >= bRect.top && cy <= bRect.bottom) {
+            if (adoptIntoBasket(vx, vy, vx * 0.35)) return;
           }
 
           startProjFall(vx, vy);

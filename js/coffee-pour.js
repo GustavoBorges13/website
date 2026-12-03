@@ -141,20 +141,42 @@
 
   let textareaField = null;
   let basketHintEl = null;
+  let physicsPanelEl = null;
+  let panelUnlocked = false;
+  let panelDismissed = false;
   let basketHideTimer = null;
   let basketFadeTimer = null;
   const fillListeners = [];
+
+  const DEFAULT_PHYSICS = {
+    gravityScale: 1.0,
+    buoyancyScale: 0.72,
+    bounceScale: 0.22,
+  };
+  const physicsCfg = { ...DEFAULT_PHYSICS };
+  window.__basketPhysicsCfg = physicsCfg;
 
   contactInputs.forEach((input) => {
     const isTextarea = input.tagName === "TEXTAREA";
     const wrap = document.createElement("div");
     wrap.className = "pour-field-wrap" + (isTextarea ? " is-textarea" : " is-half");
+    // Defensive inline styles prevent infinite canvas height loops if CDN caches older CSS
+    wrap.style.position = "relative";
     input.parentNode.insertBefore(wrap, input);
     wrap.appendChild(input);
 
     const canvas = document.createElement("canvas");
     canvas.className = "pour-field-canvas";
     canvas.setAttribute("aria-hidden", "true");
+    Object.assign(canvas.style, {
+      position: "absolute",
+      inset: "0",
+      width: "100%",
+      height: "100%",
+      pointerEvents: "none",
+      zIndex: "1",
+      display: "block",
+    });
     wrap.prepend(canvas);
 
     const fieldObj = {
@@ -175,6 +197,7 @@
       sidesTriggered: false,
       cracks: [],
       pourHitXRatio: 0.5,
+      canvasDirty: false,
     };
     fields.push(fieldObj);
 
@@ -186,15 +209,81 @@
       hint.setAttribute("aria-hidden", "true");
       wrap.appendChild(hint);
       basketHintEl = hint;
+
+      // Interactive Physics Sliders Panel (left side of textarea, shown after first block enters)
+      const panel = document.createElement("div");
+      panel.className = "basket-physics-panel";
+      panel.id = "basketPhysicsPanel";
+      panel.innerHTML = `
+        <div class="basket-physics-head">
+          <span class="basket-physics-title">Física da Cesta</span>
+          <div class="basket-physics-actions">
+            <button type="button" class="basket-physics-btn basket-physics-reset" title="Reset"><i class="fa-solid fa-rotate-left"></i></button>
+            <button type="button" class="basket-physics-btn basket-physics-close" title="Fechar">&times;</button>
+          </div>
+        </div>
+        <div class="basket-slider-row">
+          <div class="basket-slider-top"><span data-phys-lbl="gravity">Gravidade</span><span data-phys-val="gravity">1.00x</span></div>
+          <input type="range" min="0.35" max="2.0" step="0.05" value="${physicsCfg.gravityScale}" data-phys-key="gravityScale" data-phys-tag="gravity">
+        </div>
+        <div class="basket-slider-row">
+          <div class="basket-slider-top"><span data-phys-lbl="buoyancy">Empuxo</span><span data-phys-val="buoyancy">0.72x</span></div>
+          <input type="range" min="0.25" max="1.8" step="0.05" value="${physicsCfg.buoyancyScale}" data-phys-key="buoyancyScale" data-phys-tag="buoyancy">
+        </div>
+        <div class="basket-slider-row">
+          <div class="basket-slider-top"><span data-phys-lbl="bounce">Quique</span><span data-phys-val="bounce">0.22</span></div>
+          <input type="range" min="0.05" max="0.85" step="0.05" value="${physicsCfg.bounceScale}" data-phys-key="bounceScale" data-phys-tag="bounce">
+        </div>
+      `;
+      panel.addEventListener("pointerdown", (e) => e.stopPropagation());
+      panel.querySelectorAll("input[type='range']").forEach((inp) => {
+        inp.addEventListener("input", () => {
+          const key = inp.dataset.physKey;
+          const tag = inp.dataset.physTag;
+          const val = parseFloat(inp.value);
+          physicsCfg[key] = val;
+          const valEl = panel.querySelector(`[data-phys-val="${tag}"]`);
+          if (valEl) valEl.textContent = tag === "bounce" ? val.toFixed(2) : `${val.toFixed(2)}x`;
+        });
+      });
+      panel.querySelector(".basket-physics-reset")?.addEventListener("click", (e) => {
+        e.stopPropagation();
+        Object.assign(physicsCfg, DEFAULT_PHYSICS);
+        panel.querySelectorAll("input[type='range']").forEach((inp) => {
+          const key = inp.dataset.physKey;
+          const tag = inp.dataset.physTag;
+          inp.value = String(physicsCfg[key]);
+          const valEl = panel.querySelector(`[data-phys-val="${tag}"]`);
+          if (valEl) valEl.textContent = tag === "bounce" ? physicsCfg[key].toFixed(2) : `${physicsCfg[key].toFixed(2)}x`;
+        });
+      });
+      panel.querySelector(".basket-physics-close")?.addEventListener("click", (e) => {
+        e.stopPropagation();
+        panelDismissed = true;
+        panel.classList.remove("is-visible");
+      });
+      wrap.appendChild(panel);
+      physicsPanelEl = panel;
     }
   });
 
-  const syncBasketHintText = () => {
-    if (!basketHintEl) return;
+  const syncBasketTexts = () => {
     const isPt = document.documentElement.lang === "pt-BR";
-    basketHintEl.innerHTML = isPt
-      ? '<i class="fa-solid fa-basketball"></i>Jogue o bloco dentro da cesta e divirta-se!'
-      : '<i class="fa-solid fa-basketball"></i>Toss the block into the basket &amp; have fun!';
+    if (basketHintEl) {
+      basketHintEl.innerHTML = isPt
+        ? '<i class="fa-solid fa-basketball"></i>Jogue o bloco dentro da cesta e divirta-se!'
+        : '<i class="fa-solid fa-basketball"></i>Toss the block into the basket &amp; have fun!';
+    }
+    if (physicsPanelEl) {
+      const titleEl = physicsPanelEl.querySelector(".basket-physics-title");
+      const gLbl = physicsPanelEl.querySelector('[data-phys-lbl="gravity"]');
+      const bLbl = physicsPanelEl.querySelector('[data-phys-lbl="buoyancy"]');
+      const qLbl = physicsPanelEl.querySelector('[data-phys-lbl="bounce"]');
+      if (titleEl) titleEl.textContent = isPt ? "Física da Cesta" : "Basket Physics";
+      if (gLbl) gLbl.textContent = isPt ? "Gravidade" : "Gravity";
+      if (bLbl) bLbl.textContent = isPt ? "Empuxo" : "Buoyancy";
+      if (qLbl) qLbl.textContent = isPt ? "Quique" : "Bounce";
+    }
   };
 
   window.__messageBasket = {
@@ -202,11 +291,30 @@
       if (!textareaField || window.innerWidth <= 900) return null;
       return textareaField.wrap.getBoundingClientRect();
     },
+    getDocRect: () => {
+      if (!textareaField || window.innerWidth <= 900) return null;
+      const r = textareaField.wrap.getBoundingClientRect();
+      return {
+        left: r.left + window.scrollX,
+        right: r.right + window.scrollX,
+        top: r.top + window.scrollY,
+        bottom: r.bottom + window.scrollY,
+        width: r.width,
+        height: r.height,
+      };
+    },
     getFill: () => (textareaField ? textareaField.fill : 0),
     getSurfaceY: () => {
       if (!textareaField) return 0;
       const r = textareaField.wrap.getBoundingClientRect();
       return r.top + r.height * (1 - textareaField.fill);
+    },
+    getPhysicsConfig: () => physicsCfg,
+    unlockPhysicsPanel: () => {
+      if (!physicsPanelEl || window.innerWidth <= 900 || panelDismissed) return;
+      panelUnlocked = true;
+      syncBasketTexts();
+      physicsPanelEl.classList.add("is-visible");
     },
     onFillChange: (cb) => {
       if (typeof cb === "function") fillListeners.push(cb);
@@ -216,7 +324,7 @@
       clearTimeout(basketHideTimer);
       clearTimeout(basketFadeTimer);
       if (active) {
-        syncBasketHintText();
+        syncBasketTexts();
         textareaField.wrap.classList.remove("basket-fading");
         textareaField.wrap.classList.add("basket-active");
       } else {
@@ -252,10 +360,10 @@
 
   let vw = window.innerWidth;
   let vh = window.innerHeight;
-  let dpr = Math.min(window.devicePixelRatio || 1, 2);
+  let dpr = Math.min(window.devicePixelRatio || 1, 1.5);
 
   const resize = () => {
-    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    dpr = Math.min(window.devicePixelRatio || 1, 1.5);
     vw = window.innerWidth;
     vh = window.innerHeight;
     leakCanvas.width = Math.floor(vw * dpr);
@@ -263,22 +371,28 @@
     leakCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
     fields.forEach((f) => {
-      const r = f.wrap.getBoundingClientRect();
-      f.canvas.width = Math.max(1, Math.floor(r.width * dpr));
-      f.canvas.height = Math.max(1, Math.floor(r.height * dpr));
+      const cw = Math.max(1, f.canvas.clientWidth || f.wrap.clientWidth);
+      const ch = Math.max(1, f.canvas.clientHeight || f.wrap.clientHeight);
+      f.canvas.width = Math.max(1, Math.floor(cw * dpr));
+      f.canvas.height = Math.max(1, Math.floor(ch * dpr));
       f.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     });
   };
   resize();
   window.addEventListener("resize", resize);
+  window.addEventListener("load", resize);
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(resize);
+  }
 
   let pointerX = -9999;
   let pointerY = -9999;
   let pointerInside = false;
+  let pointerOnBasketUI = false;
   let activeField = null;
 
   const findHoveredField = () => {
-    if (!pointerInside || window.__coffeeDragging || window.innerWidth <= 900) return null;
+    if (!pointerInside || pointerOnBasketUI || window.__coffeeDragging || window.innerWidth <= 900) return null;
     for (const f of fields) {
       const r = f.wrap.getBoundingClientRect();
       if (pointerX >= r.left && pointerX <= r.right && pointerY >= r.top && pointerY <= r.bottom) {
@@ -293,6 +407,8 @@
     pointerInside = true;
     pointerX = e.clientX;
     pointerY = e.clientY;
+    const t = e.target;
+    pointerOnBasketUI = !!(t && t.closest && t.closest(".basket-physics-panel, .basket-hint"));
     activeField = findHoveredField();
     window.__hoveringContactField = !!activeField;
   };
@@ -405,6 +521,7 @@
   };
 
   const footerEl = document.querySelector("footer.footer");
+  let leakCanvasDirty = false;
 
   let last = performance.now();
   const tick = (now) => {
@@ -413,13 +530,27 @@
 
     const isDesktop = window.innerWidth > 900 && !window.__coffeeDragging;
     const fl = currentFlavor;
-    const footerTop = footerEl ? footerEl.getBoundingClientRect().top : vh;
 
-    // Re-evaluate hovered field every frame so scrolling or resizing stays 100% in sync
+    // Re-evaluate hovered field cleanly; skip heavy DOM work when completely idle off-screen
     activeField = findHoveredField();
     window.__hoveringContactField = !!activeField;
 
-    leakCtx.clearRect(0, 0, vw, vh);
+    const hasActiveSimulation = activeField || leakDrops.length > 0 || fields.some((f) => f.fill > 0 || f.cracks.length > 0 || f.canvasDirty);
+    if (!hasActiveSimulation) {
+      if (leakCanvasDirty) {
+        leakCtx.clearRect(0, 0, vw, vh);
+        leakCanvasDirty = false;
+      }
+      window.__pourTargetSurfaceY = null;
+      requestAnimationFrame(tick);
+      return;
+    }
+
+    const footerTop = footerEl ? footerEl.getBoundingClientRect().top : vh;
+    if (leakCanvasDirty || leakDrops.length > 0) {
+      leakCtx.clearRect(0, 0, vw, vh);
+      leakCanvasDirty = false;
+    }
     let nextSurfaceY = null;
 
     for (const f of fields) {
@@ -531,39 +662,52 @@
       const threshold = f.isTextarea ? 0.82 : 0.36;
       f.input.classList.toggle("is-liquid-submerged", f.fill >= threshold);
 
-      if (Math.abs(f.canvas.width - Math.floor(fw * dpr)) > 2 || Math.abs(f.canvas.height - Math.floor(fh * dpr)) > 2) {
-        f.canvas.width = Math.max(1, Math.floor(fw * dpr));
-        f.canvas.height = Math.max(1, Math.floor(fh * dpr));
+      const cw = Math.max(1, f.canvas.clientWidth || Math.floor(fw));
+      const ch = Math.max(1, f.canvas.clientHeight || Math.floor(fh));
+      const targetCW = Math.max(1, Math.floor(cw * dpr));
+      const targetCH = Math.max(1, Math.floor(ch * dpr));
+      if (Math.abs(f.canvas.width - targetCW) > 4 || Math.abs(f.canvas.height - targetCH) > 4) {
+        f.canvas.width = targetCW;
+        f.canvas.height = targetCH;
         f.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       }
 
       const ctx = f.ctx;
-      ctx.clearRect(0, 0, fw, fh);
+      if (f.fill <= 0.005 && f.cracks.length === 0) {
+        if (f.canvasDirty) {
+          ctx.clearRect(0, 0, cw, ch);
+          f.canvasDirty = false;
+        }
+        continue;
+      }
+
+      ctx.clearRect(0, 0, cw, ch);
+      f.canvasDirty = true;
 
       if (f.fill > 0.005) {
-        const surfaceY = fh * (1 - f.fill);
+        const surfaceY = ch * (1 - f.fill);
         const amp = (isPouring ? 3.8 : 1.6) + Math.min(3, Math.abs(f.slosh) * 2.5);
 
-        const grad = ctx.createLinearGradient(0, surfaceY - 4, 0, fh);
+        const grad = ctx.createLinearGradient(0, surfaceY - 4, 0, ch);
         grad.addColorStop(0, fl.liquidTop);
         grad.addColorStop(1, fl.liquidBot);
 
         ctx.beginPath();
-        ctx.moveTo(0, fh);
-        for (let x = 0; x <= fw + 16; x += 16) {
-          const distFromPour = Math.abs(x / Math.max(1, fw) - f.pourHitXRatio);
+        ctx.moveTo(0, ch);
+        for (let x = 0; x <= cw + 16; x += 16) {
+          const distFromPour = Math.abs(x / Math.max(1, cw) - f.pourHitXRatio);
           const splashBump = isPouring ? Math.exp(-distFromPour * 8) * Math.sin(f.phase * 2.2) * 3.2 : 0;
           const y = surfaceY + Math.sin(x * 0.032 + f.phase) * amp + splashBump;
           ctx.lineTo(x, y);
         }
-        ctx.lineTo(fw, fh);
+        ctx.lineTo(cw, ch);
         ctx.closePath();
         ctx.fillStyle = grad;
         ctx.fill();
 
         ctx.beginPath();
-        for (let x = 0; x <= fw + 16; x += 16) {
-          const distFromPour = Math.abs(x / Math.max(1, fw) - f.pourHitXRatio);
+        for (let x = 0; x <= cw + 16; x += 16) {
+          const distFromPour = Math.abs(x / Math.max(1, cw) - f.pourHitXRatio);
           const splashBump = isPouring ? Math.exp(-distFromPour * 8) * Math.sin(f.phase * 2.2) * 3.2 : 0;
           const y = surfaceY + Math.sin(x * 0.032 + f.phase) * amp + splashBump;
           if (x === 0) ctx.moveTo(x, y);
@@ -576,10 +720,11 @@
 
       // Draw evolving cracks & open holes inside the field
       for (const c of f.cracks) {
-        drawCrackGraphic(ctx, c, fw, fh, fl);
+        drawCrackGraphic(ctx, c, cw, ch, fl);
 
         // Render external leaks only once broken (stage === 3) and liquid reaches the hole
         if (c.stage === 3 && f.fill >= 1 - c.yRatio + 0.01) {
+          leakCanvasDirty = true;
           if (c.kind === "bottom") {
             const lx = rect.left + fw * c.xRatio;
             const ly = rect.bottom;
@@ -675,6 +820,7 @@
     window.__pourTargetSurfaceY = nextSurfaceY;
 
     // Update & draw falling drops (stopping cleanly at footerTop)
+    if (leakDrops.length > 0) leakCanvasDirty = true;
     for (let i = leakDrops.length - 1; i >= 0; i--) {
       const d = leakDrops[i];
       d.life += dt;
