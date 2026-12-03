@@ -246,8 +246,13 @@
 
   const drawPourStream = (rimX, rimY, fl) => {
     if (pourProgress <= 0.15) return;
-    const len = 24 * pourProgress;
-    const sway = Math.sin(wavePhase * 1.9) * 1.6;
+    const targetSurfaceY = typeof window.__pourTargetSurfaceY === "number" ? window.__pourTargetSurfaceY : (rimY + 26);
+    const rawLen = targetSurfaceY - rimY;
+    // If cursor mug is already at or below the liquid surface inside the field, skip falling stream
+    if (rawLen <= 3) return;
+
+    const len = Math.min(240, rawLen) * pourProgress;
+    const sway = Math.sin(wavePhase * 1.9) * 1.8;
 
     ctx.save();
     ctx.globalAlpha = Math.min(1, (pourProgress - 0.1) * 1.15);
@@ -258,18 +263,17 @@
     streamGrad.addColorStop(1, fl.liquidBot);
 
     ctx.beginPath();
-    ctx.moveTo(rimX - 2.4, rimY);
-    ctx.quadraticCurveTo(rimX - 3 + sway, rimY + len * 0.55, rimX - 4.5 + sway, rimY + len);
+    ctx.moveTo(rimX - 2.3, rimY);
+    ctx.quadraticCurveTo(rimX - 3 + sway, rimY + len * 0.55, rimX - 4.2 + sway, rimY + len);
     ctx.lineTo(rimX + 0.8 + sway, rimY + len);
     ctx.quadraticCurveTo(rimX + 1.5 + sway, rimY + len * 0.55, rimX + 2.2, rimY);
     ctx.closePath();
     ctx.fillStyle = streamGrad;
     ctx.fill();
 
-    // Small splash droplet at stream tip
-    const dropR = 1.6 + Math.abs(Math.sin(wavePhase * 2.5)) * 1.1;
+    const dropR = 1.8 + Math.abs(Math.sin(wavePhase * 2.5)) * 1.2;
     ctx.beginPath();
-    ctx.arc(rimX - 1.8 + sway, rimY + len + 2, dropR, 0, Math.PI * 2);
+    ctx.arc(rimX - 1.6 + sway, rimY + len + 1, dropR, 0, Math.PI * 2);
     ctx.fillStyle = fl.crema;
     ctx.fill();
 
@@ -294,7 +298,7 @@
     const cosA = Math.cos(totalAngle);
     const sinA = Math.sin(totalAngle);
     const rimWorldX = cx + (lipLocalX * cosA - lipLocalY * sinA) * sx;
-    const rimWorldY = cy + (lipLocalX * sinA + lipLocalY * cosA) * sy;
+    const rimWorldY = (cy - pourProgress * 8) + (lipLocalX * sinA + lipLocalY * cosA) * sy;
 
     if (pourProgress > 0.15) {
       drawPourStream(rimWorldX, rimWorldY, fl);

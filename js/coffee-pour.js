@@ -1,8 +1,10 @@
 /* js/coffee-pour.js
  * Desktop-only interactive coffee flavor picker + pourable Contact inputs:
- * - Flavor picker in the header changes the coffee color in both the cursor & inputs.
- * - Hovering #contact inputs pours liquid inside, adapting text color for contrast.
- * - Stopping a pour causes the bottom of the field to puncture and leak droplets out.
+ * - Flavor picker in the header changes coffee colors everywhere.
+ * - Pour stream meets the live liquid surface inside the target field.
+ * - Above minimum fill, cracks evolve (small -> wider -> broken hole) over time/probability.
+ * - Liquid ONLY drains when holes exist (faster with more holes); below minimum it resets cleanly.
+ * - Filling a field completely triggers left/right side cracks within ~2–3s with curved streams down to the footer!
  */
 (() => {
   const FLAVORS = {
@@ -81,6 +83,9 @@
   let currentFlavor = FLAVORS[savedId];
   window.__coffeeFlavor = currentFlavor;
 
+  const contactInputs = Array.from(document.querySelectorAll("#contact input, #contact textarea"));
+  const fields = [];
+
   const updateDotAndTextVars = () => {
     if (dot) dot.style.background = currentFlavor.liquidTop;
     fields.forEach((f) => {
@@ -131,9 +136,8 @@
     });
   }
 
-  // --- 2. Pourable Contact Inputs & Leaking Drops ---
-  const contactInputs = Array.from(document.querySelectorAll("#contact input, #contact textarea"));
-  const fields = [];
+  // --- 2. Pourable Contact Inputs, Evolving Cracks & Side Streams ---
+  const MIN_FILL_FOR_CRACK = 0.14;
 
   contactInputs.forEach((input) => {
     const wrap = document.createElement("div");
@@ -157,10 +161,11 @@
       sloshVel: 0,
       phase: Math.random() * Math.PI * 2,
       pouring: false,
-      idleSinceStop: 0,
-      punctured: false,
-      leakXRatio: 0.28 + Math.random() * 0.44,
-      leakDropTimer: 0,
+      idleBelowMin: 0,
+      timeSinceCrack: 0,
+      fullDuration: 0,
+      sidesTriggered: false,
+      cracks: [], // { kind: 'bottom'|'sideL'|'sideR', xRatio, yRatio, stage: 1|2|3, age, dropTimer, seed }
       pourHitXRatio: 0.5,
     });
   });
@@ -168,7 +173,7 @@
   updateDotAndTextVars();
   renderMenu();
 
-  // Fixed overlay canvas ONLY for droplets leaking out below the bottom edge of punctured inputs
+  // Fixed overlay canvas for bottom leaks & curved side cascades down to the footer
   const leakCanvas = document.createElement("canvas");
   leakCanvas.id = "coffee-leak-canvas";
   leakCanvas.setAttribute("aria-hidden", "true");
@@ -228,63 +233,227 @@
   window.addEventListener("mousemove", updateHover, { passive: true });
   document.addEventListener("mouseleave", () => {
     activeField = null;
+    window.__pourTargetSurfaceY = null;
   });
 
   const leakDrops = [];
+
+  const spawnCrack = (f, kind) => {
+    if (kind === "sideL") {
+      if (f.cracks.some((c) => c.kind === "sideL")) return;
+      f.cracks.push({
+        kind: "sideL",
+        xRatio: 0,
+        yRatio: 0.42 + Math.random() * 0.24,
+        stage: 1,
+        age: 0,
+        dropTimer: 0,
+        seed: Math.random() * 100,
+      });
+    } else if (kind === "sideR") {
+      if (f.cracks.some((c) => c.kind === "sideR")) return;
+      f.cracks.push({
+        kind: "sideR",
+        xRatio: 1,
+        yRatio: 0.42 + Math.random() * 0.24,
+        stage: 1,
+        age: 0,
+        dropTimer: 0,
+        seed: Math.random() * 100,
+      });
+    } else {
+      // Pick random non-overlapping bottom xRatio
+      let xRatio = 0.16 + Math.random() * 0.68;
+      for (let tries = 0; tries < 6; tries++) {
+        if (f.cracks.every((c) => c.kind !== "bottom" || Math.abs(c.xRatio - xRatio) > 0.16)) break;
+        xRatio = 0.14 + Math.random() * 0.72;
+      }
+      f.cracks.push({
+        kind: "bottom",
+        xRatio,
+        yRatio: 1,
+        stage: 1,
+        age: 0,
+        dropTimer: 0,
+        seed: Math.random() * 100,
+      });
+    }
+  };
+
+  const drawCrackGraphic = (ctx, c, fw, fh, fl) => {
+    const cx = c.kind === "sideL" ? 2 : c.kind === "sideR" ? fw - 2 : fw * c.xRatio;
+    const cy = c.kind === "bottom" ? fh - 1 : fh * c.yRatio;
+    const dirX = c.kind === "sideL" ? 1 : c.kind === "sideR" ? -1 : 0;
+    const dirY = c.kind === "bottom" ? -1 : 0;
+
+    ctx.save();
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+
+    // Stage 1: small hairline crack; Stage 2 & 3: longer branched crack
+    const scale = c.stage === 1 ? 0.55 : c.stage === 2 ? 1.0 : 1.15;
+    ctx.strokeStyle = c.stage >= 2 ? "rgba(255, 244, 230, 0.85)" : "rgba(255, 244, 230, 0.55)";
+    ctx.lineWidth = c.stage === 1 ? 1.2 : 1.8;
+
+    ctx.beginPath();
+    if (c.kind === "bottom") {
+      ctx.moveTo(cx, cy);
+      ctx.lineTo(cx - 4 * scale, cy - 8 * scale);
+      ctx.lineTo(cx + 3 * scale, cy - 16 * scale);
+      if (c.stage >= 2) {
+        ctx.moveTo(cx - 4 * scale, cy - 8 * scale);
+        ctx.lineTo(cx - 11 * scale, cy - 13 * scale);
+        ctx.moveTo(cx + 3 * scale, cy - 16 * scale);
+        ctx.lineTo(cx + 9 * scale, cy - 22 * scale);
+      }
+    } else {
+      ctx.moveTo(cx, cy);
+      ctx.lineTo(cx + dirX * 9 * scale, cy - 5 * scale);
+      ctx.lineTo(cx + dirX * 18 * scale, cy + 3 * scale);
+      if (c.stage >= 2) {
+        ctx.moveTo(cx + dirX * 9 * scale, cy - 5 * scale);
+        ctx.lineTo(cx + dirX * 15 * scale, cy - 13 * scale);
+      }
+    }
+    ctx.stroke();
+
+    // Stage 3: broken dark puncture hole
+    if (c.stage === 3) {
+      ctx.beginPath();
+      if (c.kind === "bottom") {
+        ctx.arc(cx, cy, 4.5, Math.PI, 0);
+      } else {
+        ctx.arc(cx, cy, 4.5, c.kind === "sideL" ? -Math.PI * 0.5 : Math.PI * 0.5, c.kind === "sideL" ? Math.PI * 0.5 : -Math.PI * 0.5);
+      }
+      ctx.fillStyle = "#070404";
+      ctx.fill();
+      ctx.strokeStyle = fl.crema;
+      ctx.lineWidth = 1.1;
+      ctx.stroke();
+    }
+    ctx.restore();
+  };
+
+  const footerEl = document.querySelector("footer.footer");
 
   let last = performance.now();
   const tick = (now) => {
     const dt = Math.min(0.04, (now - last) / 1000);
     last = now;
 
-    // Disable pouring/leaks if mobile width
     const isDesktop = window.innerWidth > 900 && !window.__coffeeDragging;
     const fl = currentFlavor;
+    const footerTop = footerEl ? footerEl.getBoundingClientRect().top : vh;
 
     leakCtx.clearRect(0, 0, vw, vh);
+    let nextSurfaceY = null;
 
     for (const f of fields) {
       const isPouring = isDesktop && activeField === f;
-
-      if (isPouring) {
-        f.pouring = true;
-        f.idleSinceStop = 0;
-        f.punctured = false;
-        const rate = f.isTextarea ? 0.24 : 0.34;
-        f.fill = Math.min(0.94, f.fill + rate * dt);
-        f.sloshVel += (Math.sin(now * 0.015) * 1.4 - f.slosh * 18 - f.sloshVel * 3.5) * dt;
-      } else {
-        f.pouring = false;
-        if (f.fill > 0.01) {
-          f.idleSinceStop += dt;
-          if (f.idleSinceStop > 1.05) {
-            if (!f.punctured) {
-              f.punctured = true;
-              f.leakXRatio = 0.22 + Math.random() * 0.56;
-            }
-            const drainRate = f.isTextarea ? 0.085 : 0.12;
-            f.fill = Math.max(0, f.fill - drainRate * dt);
-          }
-        } else {
-          f.fill = 0;
-          f.idleSinceStop = 0;
-          f.punctured = false;
-        }
-        f.sloshVel += (-f.slosh * 22 - f.sloshVel * 4.2) * dt;
-      }
-
-      f.slosh += f.sloshVel * dt;
-      f.phase += dt * (isPouring ? 7.5 : 3.2);
-
-      // Update input text & placeholder legibility once liquid reaches the text region
-      const threshold = f.isTextarea ? 0.45 : 0.32;
-      f.input.classList.toggle("is-liquid-submerged", f.fill >= threshold);
-
       const rect = f.wrap.getBoundingClientRect();
       const fw = rect.width;
       const fh = rect.height;
 
-      // Keep canvas crisp if wrapper resized
+      if (isPouring) {
+        f.pouring = true;
+        f.idleBelowMin = 0;
+        const rate = f.isTextarea ? 0.24 : 0.34;
+        f.fill = Math.min(0.96, f.fill + rate * dt);
+        f.sloshVel += (Math.sin(now * 0.015) * 1.4 - f.slosh * 18 - f.sloshVel * 3.5) * dt;
+        // Publish surface Y so cursor pour stream meets the rising surface cleanly
+        nextSurfaceY = rect.top + fh * (1 - f.fill);
+      } else {
+        f.pouring = false;
+        f.sloshVel += (-f.slosh * 22 - f.sloshVel * 4.2) * dt;
+      }
+
+      // --- Crack & Hole Lifecycle ---
+      const activeHoles = f.cracks.filter((c) => {
+        if (c.stage < 3) return false;
+        // Side hole only leaks while liquid level is at or above that hole's height
+        const holeFillLevel = 1 - c.yRatio;
+        return f.fill >= holeFillLevel + 0.01;
+      });
+
+      if (f.fill < MIN_FILL_FOR_CRACK) {
+        // Below minimum: no cracks; after short pause, gently empty/reset if not pouring
+        f.fullDuration = 0;
+        f.timeSinceCrack = 0;
+        f.sidesTriggered = false;
+        if (!isPouring && f.fill > 0) {
+          f.idleBelowMin += dt;
+          if (f.idleBelowMin > 1.6) {
+            f.fill = Math.max(0, f.fill - 0.14 * dt);
+          }
+        }
+        if (f.fill <= 0.005) {
+          f.fill = 0;
+          f.cracks = [];
+        }
+      } else {
+        // Above minimum: liquid ONLY drops if there are open holes!
+        if (activeHoles.length > 0) {
+          const perHoleRate = f.isTextarea ? 0.022 : 0.032;
+          f.fill = Math.max(0, f.fill - activeHoles.length * perHoleRate * dt);
+          if (f.fill <= 0.005) {
+            f.fill = 0;
+            f.cracks = [];
+            f.sidesTriggered = false;
+            f.fullDuration = 0;
+            f.timeSinceCrack = 0;
+          }
+        }
+
+        // Evolve existing cracks: stage 1 -> stage 2 -> stage 3 (broken hole)
+        for (const c of f.cracks) {
+          c.age += dt;
+          if (c.stage === 1 && c.age >= 0.8) {
+            c.stage = 2;
+          } else if (c.stage === 2 && c.age >= 1.65) {
+            c.stage = 3;
+          }
+        }
+
+        // Probabilistic cracking based on fill & time (+ fixed max cap so user doesn't wait forever)
+        f.timeSinceCrack += dt;
+        const bottomCracks = f.cracks.filter((c) => c.kind === "bottom").length;
+        const maxBottomCracks = f.isTextarea ? 3 : 2;
+
+        if (bottomCracks < maxBottomCracks) {
+          // Low probability per second rising with fill; guaranteed by maxWait (~6.5s at >=45% fill, ~9s lower)
+          const probPerSec = 0.04 + f.fill * 0.24;
+          const maxWait = f.fill >= 0.45 ? 5.8 : 8.8;
+          const needTextareaMidExtra = f.isTextarea && f.fill >= 0.50 && bottomCracks < 2 && f.timeSinceCrack > 3.2;
+
+          if (Math.random() < probPerSec * dt || f.timeSinceCrack >= maxWait || needTextareaMidExtra) {
+            spawnCrack(f, "bottom");
+            f.timeSinceCrack = 0;
+          }
+        }
+
+        // Full-fill side blowout within 1.8 - 2.6 seconds max (mandatory for textarea, also supported on inputs)
+        if (f.fill >= 0.90) {
+          f.fullDuration += dt;
+          if (!f.sidesTriggered) {
+            const shouldBlowout = f.fullDuration >= 2.4 || (f.fullDuration >= 1.5 && Math.random() < 1.2 * dt);
+            if (shouldBlowout) {
+              f.sidesTriggered = true;
+              spawnCrack(f, "sideL");
+              spawnCrack(f, "sideR");
+            }
+          }
+        } else {
+          f.fullDuration = Math.max(0, f.fullDuration - dt * 0.5);
+        }
+      }
+
+      f.slosh += f.sloshVel * dt;
+      f.phase += dt * (isPouring ? 7.5 : 3.0);
+
+      // Update input text & placeholder contrast once liquid reaches text height
+      const threshold = f.isTextarea ? 0.45 : 0.32;
+      f.input.classList.toggle("is-liquid-submerged", f.fill >= threshold);
+
       if (Math.abs(f.canvas.width - Math.floor(fw * dpr)) > 2 || Math.abs(f.canvas.height - Math.floor(fh * dpr)) > 2) {
         f.canvas.width = Math.max(1, Math.floor(fw * dpr));
         f.canvas.height = Math.max(1, Math.floor(fh * dpr));
@@ -296,7 +465,7 @@
 
       if (f.fill > 0.005) {
         const surfaceY = fh * (1 - f.fill);
-        const amp = (isPouring ? 3.8 : 1.8) + Math.min(3, Math.abs(f.slosh) * 2.5);
+        const amp = (isPouring ? 3.8 : 1.6) + Math.min(3, Math.abs(f.slosh) * 2.5);
 
         const grad = ctx.createLinearGradient(0, surfaceY - 4, 0, fh);
         grad.addColorStop(0, fl.liquidTop);
@@ -315,7 +484,6 @@
         ctx.fillStyle = grad;
         ctx.fill();
 
-        // Crema / foam top wave
         ctx.beginPath();
         for (let x = 0; x <= fw + 16; x += 16) {
           const distFromPour = Math.abs(x / Math.max(1, fw) - f.pourHitXRatio);
@@ -327,60 +495,117 @@
         ctx.lineWidth = 2.6;
         ctx.strokeStyle = fl.crema;
         ctx.stroke();
+      }
 
-        // Tiny dark puncture hole notch at bottom edge when leaking
-        if (f.punctured) {
-          const holeX = fw * f.leakXRatio;
-          ctx.beginPath();
-          ctx.arc(holeX, fh - 1, 4.2, Math.PI, 0);
-          ctx.fillStyle = "#080505";
-          ctx.fill();
-          ctx.strokeStyle = fl.crema;
-          ctx.lineWidth = 1;
-          ctx.stroke();
+      // Draw evolving cracks & open holes inside the field
+      for (const c of f.cracks) {
+        drawCrackGraphic(ctx, c, fw, fh, fl);
 
-          // Spawn leak droplets on screen-space leakCanvas if visible in viewport
-          f.leakDropTimer += dt;
-          if (f.leakDropTimer > 0.14 && rect.bottom > 0 && rect.bottom < vh) {
-            f.leakDropTimer = 0;
-            leakDrops.push({
-              x: rect.left + holeX + (Math.random() - 0.5) * 2,
-              y: rect.bottom - 1,
-              vy: 45 + Math.random() * 35,
-              vx: (Math.random() - 0.5) * 14,
-              r: 2.1 + Math.random() * 1.6,
-              color: fl.liquidTop,
-              rim: fl.crema,
-              life: 0,
-              maxLife: 0.95,
-            });
-          }
-
-          // Continuous thin leak drip right at the puncture
-          if (rect.bottom > 0 && rect.bottom < vh) {
-            const lx = rect.left + holeX;
+        // Render external leaks only once broken (stage === 3) and liquid reaches the hole
+        if (c.stage === 3 && f.fill >= 1 - c.yRatio + 0.01) {
+          if (c.kind === "bottom") {
+            const lx = rect.left + fw * c.xRatio;
             const ly = rect.bottom;
-            leakCtx.beginPath();
-            leakCtx.moveTo(lx - 1.5, ly - 1);
-            leakCtx.lineTo(lx + 1.5, ly - 1);
-            leakCtx.lineTo(lx, ly + 10 + Math.sin(now * 0.02) * 3);
-            leakCtx.closePath();
-            leakCtx.fillStyle = fl.liquidTop;
-            leakCtx.fill();
+            if (ly > -20 && ly < vh + 20) {
+              leakCtx.beginPath();
+              leakCtx.moveTo(lx - 1.7, ly - 1);
+              leakCtx.lineTo(lx + 1.7, ly - 1);
+              leakCtx.lineTo(lx, ly + 11 + Math.sin(now * 0.02 + c.seed) * 3);
+              leakCtx.closePath();
+              leakCtx.fillStyle = fl.liquidTop;
+              leakCtx.fill();
+
+              c.dropTimer += dt;
+              if (c.dropTimer > 0.16) {
+                c.dropTimer = 0;
+                leakDrops.push({
+                  x: lx + (Math.random() - 0.5) * 2.5,
+                  y: ly + 1,
+                  vy: 48 + Math.random() * 36,
+                  vx: (Math.random() - 0.5) * 14,
+                  r: 2.2 + Math.random() * 1.5,
+                  color: fl.liquidTop,
+                  rim: fl.crema,
+                  life: 0,
+                  maxLife: 1.15,
+                  stopY: footerTop,
+                });
+              }
+            }
+          } else {
+            // Curved side cascade pouring all the way down to the footer!
+            const isLeft = c.kind === "sideL";
+            const sx = isLeft ? rect.left : rect.right;
+            const sy = rect.top + fh * c.yRatio;
+            const dir = isLeft ? -1 : 1;
+            const arch = 22 * dir;
+            const endY = Math.min(vh + 20, Math.max(sy + 40, footerTop));
+
+            if (sy < vh + 40 && endY > -20) {
+              const wobble = Math.sin(now * 0.012 + c.seed) * 2.5;
+              const endX = sx + arch + wobble;
+
+              const cGrad = leakCtx.createLinearGradient(sx, sy, endX, endY);
+              cGrad.addColorStop(0, fl.crema);
+              cGrad.addColorStop(0.18, fl.liquidTop);
+              cGrad.addColorStop(1, fl.liquidBot);
+
+              leakCtx.save();
+              leakCtx.beginPath();
+              leakCtx.moveTo(sx, sy - 2.2);
+              leakCtx.quadraticCurveTo(sx + arch * 0.95, sy + 4, endX + 2.2, endY);
+              leakCtx.lineTo(endX - 2.2, endY);
+              leakCtx.quadraticCurveTo(sx + arch * 0.85, sy + 12, sx, sy + 2.6);
+              leakCtx.closePath();
+              leakCtx.fillStyle = cGrad;
+              leakCtx.fill();
+
+              // Little puddle / splash at the footer landing point
+              if (footerTop <= vh + 10) {
+                leakCtx.beginPath();
+                leakCtx.ellipse(endX, footerTop, 11 + Math.sin(now * 0.02 + c.seed) * 2.5, 3.2, 0, 0, Math.PI * 2);
+                leakCtx.fillStyle = fl.liquidTop;
+                leakCtx.fill();
+                leakCtx.strokeStyle = fl.crema;
+                leakCtx.lineWidth = 1;
+                leakCtx.stroke();
+              }
+              leakCtx.restore();
+
+              // Occasional side splash droplet falling down the cascade
+              c.dropTimer += dt;
+              if (c.dropTimer > 0.22) {
+                c.dropTimer = 0;
+                leakDrops.push({
+                  x: sx + arch * 0.75,
+                  y: sy + 8,
+                  vy: 85 + Math.random() * 45,
+                  vx: dir * (10 + Math.random() * 16),
+                  r: 2.0 + Math.random() * 1.4,
+                  color: fl.liquidTop,
+                  rim: fl.crema,
+                  life: 0,
+                  maxLife: 1.1,
+                  stopY: footerTop,
+                });
+              }
+            }
           }
         }
       }
     }
 
-    // Update & render falling leak drops
+    window.__pourTargetSurfaceY = nextSurfaceY;
+
+    // Update & draw falling drops (stopping cleanly at footerTop)
     for (let i = leakDrops.length - 1; i >= 0; i--) {
       const d = leakDrops[i];
       d.life += dt;
-      if (d.life >= d.maxLife || d.y > vh + 20) {
+      if (d.life >= d.maxLife || d.y >= d.stopY || d.y > vh + 20) {
         leakDrops.splice(i, 1);
         continue;
       }
-      d.vy += 620 * dt;
+      d.vy += 650 * dt;
       d.x += d.vx * dt;
       d.y += d.vy * dt;
       const alpha = 1 - d.life / d.maxLife;
