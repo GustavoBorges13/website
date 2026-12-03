@@ -557,20 +557,29 @@
   const constrainDragCenter = (b, prevCX, prevCY, rawCX, rawCY, bRect) => {
     if (!bRect) return { cx: rawCX, cy: rawCY };
     const r = b.radius || BLOCK_RADIUS;
-    const innerLeft = bRect.left + r + 4;
-    const innerRight = bRect.right - r - 4;
-    const innerBottom = bRect.bottom - r - 4;
+    const pad = 3;
+    const leftLine = bRect.left;
+    const rightLine = bRect.right;
+    const topLine = bRect.top;
+    const bottomLine = bRect.bottom;
+    const leftWall = leftLine - r - pad;
+    const rightWall = rightLine + r + pad;
+    const bottomWall = bottomLine + r + pad;
+    const insideLeft = leftLine + r + 4;
+    const insideRight = rightLine - r - 4;
+    const insideBottom = bottomLine - r - 4;
     // A circle clears a rim corner only when its center is at least one radius
     // inside the opening, so require that for a clean drop.
     const rimPad = r + 2;
 
     if (b.inBasketZone) {
-      const cx = clamp(rawCX, innerLeft, innerRight);
-      const cy = Math.min(innerBottom, rawCY);
-      if (cy < bRect.top - r * 0.35) {
+      const cx = clamp(rawCX, insideLeft, insideRight);
+      const cy = Math.min(insideBottom, rawCY);
+      if (cy < topLine - r * 0.35) {
         b.inBasketZone = false;
+      } else {
+        return { cx, cy };
       }
-      return { cx, cy };
     }
 
     // Drop in only through the open top rim, while actually descending and
@@ -578,90 +587,120 @@
     // slip through the side wall.
     if (
       rawCY > prevCY + 0.5 &&
-      prevCY <= bRect.top + r * 0.45 &&
-      rawCY > bRect.top &&
-      rawCX >= bRect.left + rimPad &&
-      rawCX <= bRect.right - rimPad
+      prevCY <= topLine + r * 0.45 &&
+      rawCY > topLine &&
+      rawCX >= leftLine + rimPad &&
+      rawCX <= rightLine - rimPad
     ) {
       b.inBasketZone = true;
       return {
-        cx: clamp(rawCX, innerLeft, innerRight),
-        cy: Math.min(innerBottom, rawCY),
+        cx: clamp(rawCX, insideLeft, insideRight),
+        cy: Math.min(insideBottom, rawCY),
       };
     }
 
-    // The basket is a local obstacle. A block being dragged anywhere else on
-    // the page must follow the pointer freely — otherwise crossing the rim
-    // line snapped it to the basket's side wall from far away.
-    const wallPad = 3;
-    const leftWall = bRect.left - r - wallPad;
-    const rightWall = bRect.right + r + wallPad;
-    const bottomWall = bRect.bottom + r + wallPad;
+    // The basket is a local obstacle. If neither the previous nor the raw
+    // point is near it, follow the pointer freely. Using the min/max bounds
+    // also catches a fast drag whose path jumps across the basket.
     const reach = r * 2 + 18;
-    if (
-      rawCX < leftWall - reach ||
-      rawCX > rightWall + reach ||
-      rawCY < bRect.top - reach ||
-      rawCY > bottomWall + reach
-    ) {
-      return { cx: rawCX, cy: rawCY };
+    const nearX =
+      Math.min(prevCX, rawCX) < rightWall + reach &&
+      Math.max(prevCX, rawCX) > leftWall - reach;
+    const nearY =
+      Math.min(prevCY, rawCY) < bottomWall + reach &&
+      Math.max(prevCY, rawCY) > topLine - reach;
+    if (!nearX || !nearY) return { cx: rawCX, cy: rawCY };
+
+    let cx = rawCX;
+    let cy = rawCY;
+
+    // Clamp a coordinate that landed inside a forbidden band. The previous
+    // position decides which side the object came from. A center placed exactly
+    // on the line is pushed to the outside of that wall (there is no history
+    // that would justify letting it through). This is a local nudge, never a
+    // jump across the basket.
+    const resolveSide = (prev, line, low, high, exact) => {
+      if (prev < line) return low;
+      if (prev > line) return high;
+      // Exactly on the line: push to the outside of the wall. There is no
+      // history to justify letting it through from that ambiguous position.
+      return exact;
+    };
+
+    // Side walls now have real thickness: a circle may not be centered inside
+    // [line - r - pad, line + r + pad]. This is what stops a block/ball placed
+    // exactly on the wall line from slipping through to the other side.
+    if (cy > topLine && cy < bottomLine) {
+      const leftLow = leftWall;
+      const leftHigh = leftLine + r + pad;
+      if (
+        (prevCX <= leftLine && cx > leftLine) ||
+        (prevCX >= leftLine && cx < leftLine) ||
+        (cx > leftLow && cx < leftHigh)
+      ) {
+        cx = resolveSide(prevCX, leftLine, leftLow, leftHigh, leftLow);
+      }
+
+      const rightLow = rightLine - r - pad;
+      const rightHigh = rightWall;
+      if (
+        (prevCX >= rightLine && cx < rightLine) ||
+        (prevCX <= rightLine && cx > rightLine) ||
+        (cx > rightLow && cx < rightHigh)
+      ) {
+        cx = resolveSide(prevCX, rightLine, rightLow, rightHigh, rightHigh);
+      }
     }
 
-    // Rounded rim tips behave like real circular corners. Only these two caps
-    // are solid — there is no horizontal band across the opening, because the
-    // basket is open at the top and a block dragged straight down through the
-    // middle of the rim must never snap sideways to a wall.
+    // The base is solid only between the side walls. A block below the basket
+    // stays below while under it, but can still go around by moving outside
+    // the basket's width. This also removes the old vertical snap when the
+    // pointer jumped from below the base straight to above the rim.
+    if (cx > leftLine && cx < rightLine) {
+      const baseLow = bottomLine - r - pad;
+      const baseHigh = bottomWall;
+      if (
+        (prevCY >= bottomLine && cy < bottomLine) ||
+        (prevCY <= bottomLine && cy > bottomLine) ||
+        (cy > baseLow && cy < baseHigh)
+      ) {
+        cy = resolveSide(prevCY, bottomLine, baseLow, baseHigh, baseHigh);
+      }
+    }
+
+    // Rounded corner caps are applied last so the tips always win over the
+    // straight wall math. Only the caps are solid across the opening; the top
+    // stays open and a vertical drag through the middle of the rim is free.
     const tipPad = r + 2;
-    let tipCX = rawCX;
-    let tipCY = rawCY;
     for (const tip of [
-      { x: bRect.left, y: bRect.top },
-      { x: bRect.right, y: bRect.top },
+      { x: leftLine, y: topLine },
+      { x: rightLine, y: topLine },
+      { x: leftLine, y: bottomLine },
+      { x: rightLine, y: bottomLine },
     ]) {
-      const dx = tipCX - tip.x;
-      const dy = tipCY - tip.y;
+      const dx = cx - tip.x;
+      const dy = cy - tip.y;
       const dist = Math.hypot(dx, dy);
       if (dist > 0.001 && dist < tipPad) {
         const nx = dx / dist;
         const ny = dy / dist;
-        tipCX = tip.x + nx * tipPad;
-        tipCY = tip.y + ny * tipPad;
+        cx = tip.x + nx * tipPad;
+        cy = tip.y + ny * tipPad;
       }
     }
 
-    // Above the rim line the block is free to move (the basket is open).
-    if (tipCY <= bRect.top) return { cx: tipCX, cy: tipCY };
-
-    // If the block was already below the basket, let it move freely downward
-    // (no "magnet" pinning it to the bottom). It can still be stopped from
-    // rising up through the base while horizontally under the basket.
-    if (prevCY >= bottomWall) {
-      if (tipCY < bottomWall && tipCX > leftWall && tipCX < rightWall) {
-        return { cx: tipCX, cy: bottomWall };
-      }
-      return { cx: tipCX, cy: tipCY };
+    // If the resolved center is inside the opening, own it as a basket body so
+    // buoyancy and the inner walls take over. The solid walls above guarantee
+    // this can only happen by coming over the open top.
+    if (cx > leftLine && cx < rightLine && cy > topLine && cy < bottomLine) {
+      b.inBasketZone = true;
+      cx = clamp(cx, insideLeft, insideRight);
+      cy = Math.min(cy, insideBottom);
+    } else {
+      b.inBasketZone = false;
     }
 
-    // Solid base when approaching from above/level.
-    if (tipCY >= bottomWall && tipCX > leftWall && tipCX < rightWall) {
-      return { cx: tipCX, cy: bottomWall };
-    }
-
-    // Solid side walls: only block a crossing that starts outside a wall and
-    // moves inward. The previous center matters: without it, any block between
-    // the walls in the open space above the basket was pushed to the nearest
-    // side wall — the "imaginary horizontal line" teleport. Blocks already
-    // between the walls are left exactly where the pointer puts them.
-    if (tipCX > leftWall && tipCX < rightWall) {
-      if (prevCX <= leftWall && tipCX > leftWall) {
-        return { cx: leftWall, cy: tipCY };
-      }
-      if (prevCX >= rightWall && tipCX < rightWall) {
-        return { cx: rightWall, cy: tipCY };
-      }
-    }
-
-    return { cx: tipCX, cy: tipCY };
+    return { cx, cy };
   };
 
   const attachDragBehavior = (b) => {
@@ -712,6 +751,8 @@
       b.dragPointerY = evDown.clientY;
       b.dragRawCX = evDown.clientX + getScrollX() - offsetX + b.w * 0.5;
       b.dragRawCY = evDown.clientY + getScrollY() - offsetY + b.h * 0.5;
+      b.dragLastRawCX = b.dragRawCX;
+      b.dragLastRawCY = b.dragRawCY;
       b.dragVx = 0;
       b.dragVy = 0;
 
@@ -1110,6 +1151,8 @@
         if (b.mode === "drag") {
           const curCX = b.px + b.w * 0.5;
           const curCY = b.py + b.h * 0.5;
+          const prevRawCX = b.dragLastRawCX != null ? b.dragLastRawCX : b.dragRawCX;
+          const prevRawCY = b.dragLastRawCY != null ? b.dragLastRawCY : b.dragRawCY;
 
           // Recompute from the last pointer position every frame. This keeps the
           // body under the cursor even when the wheel scrolls the page while
@@ -1120,17 +1163,42 @@
             b.dragRawCX = b.dragPointerX + sxDrag - b.dragGrabDX + b.w * 0.5;
             b.dragRawCY = b.dragPointerY + syDrag - b.dragGrabDY + b.h * 0.5;
           }
+          b.dragLastRawCX = b.dragRawCX;
+          b.dragLastRawCY = b.dragRawCY;
 
           // Follow the pointer exactly. The old magnetic lag pulled blocks from
           // ~40px away and made near-wall drags feel like a teleport.
           const nextPos = constrainDragCenter(b, curCX, curCY, b.dragRawCX, b.dragRawCY, bRect);
+          let targetCX = nextPos.cx;
+          let targetCY = nextPos.cy;
+
+          // If a wall releases the held body, the constrained target can jump
+          // far away in one frame (especially the big mascot ball). Only then,
+          // ease toward it with a speed cap; a normal drag — even a fast one —
+          // still follows the pointer exactly.
+          const targetJump = Math.hypot(targetCX - curCX, targetCY - curCY);
+          const pointerMove = Math.hypot(b.dragRawCX - prevRawCX, b.dragRawCY - prevRawCY);
+          if (targetJump > pointerMove + 18) {
+            const ease = 1 - Math.exp(-dt * 11);
+            let stepX = (targetCX - curCX) * ease;
+            let stepY = (targetCY - curCY) * ease;
+            const stepLen = Math.hypot(stepX, stepY);
+            const maxStep = 600 * dt;
+            if (stepLen > maxStep) {
+              const k = maxStep / stepLen;
+              stepX *= k;
+              stepY *= k;
+            }
+            targetCX = curCX + stepX;
+            targetCY = curCY + stepY;
+          }
 
           // Screen side walls and footer floor also apply while dragging.
           const sx = getScrollX();
-          nextPos.cx = clamp(nextPos.cx, sx + b.w * 0.5 + 2, sx + window.innerWidth - b.w * 0.5 - 2);
-          nextPos.cy = Math.min(nextPos.cy, getFloorDocY() - b.h * 0.5);
-          b.px = nextPos.cx - b.w * 0.5;
-          b.py = nextPos.cy - b.h * 0.5;
+          targetCX = clamp(targetCX, sx + b.w * 0.5 + 2, sx + window.innerWidth - b.w * 0.5 - 2);
+          targetCY = Math.min(targetCY, getFloorDocY() - b.h * 0.5);
+          b.px = targetCX - b.w * 0.5;
+          b.py = targetCY - b.h * 0.5;
           const targetTilt = Math.max(-20, Math.min(20, b.dragVx * 0.015));
           b.dragTilt = b.dragTilt * 0.7 + targetTilt * 0.3;
           b.rot = b.dragBaseRot + b.dragTilt;
