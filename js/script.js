@@ -1441,9 +1441,38 @@ const ScrollRail = (() => {
     });
   };
 
+  const bindScrub = () => {
+    if (!rail) return;
+    let scrubbing = false;
+    const scrubTo = (clientY) => {
+      const r = rail.getBoundingClientRect();
+      const pad = 14;
+      const pct = Math.max(0, Math.min(1, (clientY - (r.top + pad)) / Math.max(1, r.height - pad * 2)));
+      const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+      window.scrollTo({ top: pct * maxScroll, behavior: "auto" });
+    };
+    rail.addEventListener("pointerdown", (e) => {
+      if (e.target.closest(".scroll-rail-dot")) return;
+      e.preventDefault();
+      scrubbing = true;
+      scrubTo(e.clientY);
+      const onMove = (ev) => { if (scrubbing) scrubTo(ev.clientY); };
+      const onUp = () => {
+        scrubbing = false;
+        window.removeEventListener("pointermove", onMove);
+        window.removeEventListener("pointerup", onUp);
+        window.removeEventListener("pointercancel", onUp);
+      };
+      window.addEventListener("pointermove", onMove);
+      window.addEventListener("pointerup", onUp);
+      window.addEventListener("pointercancel", onUp);
+    });
+  };
+
   const init = () => {
     if (!rail) return;
     build();
+    bindScrub();
     window.addEventListener("scroll", update, { passive: true });
     window.addEventListener("resize", update, { passive: true });
     update();

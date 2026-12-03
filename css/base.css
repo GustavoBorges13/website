@@ -22,6 +22,8 @@
 html {
     font-size: 62.5%; /* 1rem = 10px */
     overflow-x: hidden;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
 }
 
 body {
@@ -29,6 +31,8 @@ body {
     background-attachment: fixed;
     color: var(--text-color);
     width: 100%;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
 }
 
 /* Utilitários */
@@ -72,10 +76,32 @@ span { color: var(--main-color); }
     color: #fff !important;
 }
 
-/* Scrollbar */
-::-webkit-scrollbar { width: 10px; }
-::-webkit-scrollbar-track { background: var(--bg-color); }
-::-webkit-scrollbar-thumb { background: var(--main-color); border-radius: 5px; }
+/* Hide native page scrollbar so only custom ScrollRail is shown */
+html::-webkit-scrollbar,
+body::-webkit-scrollbar,
+#wiki-section::-webkit-scrollbar {
+    display: none;
+    width: 0;
+    height: 0;
+}
+#wiki-section {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+}
+.teapot-console::-webkit-scrollbar,
+.gallery-thumbs::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+}
+.teapot-console::-webkit-scrollbar-track,
+.gallery-thumbs::-webkit-scrollbar-track {
+    background: rgba(15, 9, 11, 0.6);
+}
+.teapot-console::-webkit-scrollbar-thumb,
+.gallery-thumbs::-webkit-scrollbar-thumb {
+    background: var(--main-color);
+    border-radius: 4px;
+}
 
 /* Custom cartoon coffee cursor on desktop fine pointers */
 @media (pointer: fine) {
