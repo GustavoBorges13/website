@@ -19,6 +19,13 @@
   <!-- FontAwesome -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
   <link rel="stylesheet" href="css/style.css" />
+  <noscript>
+    <style>
+      html, body { scrollbar-width: auto; -ms-overflow-style: auto; }
+      html::-webkit-scrollbar, body::-webkit-scrollbar { display: block; width: 10px; }
+      .btn-gallery, .lang-btn, #menu-icon, .scroll-rail, .scroll-top, .footer-conveyor, #projectsFilters, #projectsMoreWrap { display: none !important; }
+    </style>
+  </noscript>
 </head>
 
 <body>
@@ -66,7 +73,7 @@
 
       <h3>
         <span data-i18n="home.role_prefix">I'm a</span>
-        <span class="typing-text"></span>
+        <span class="typing-text">Cloud &amp; DevOps</span>
       </h3>
 
       <p data-i18n-html="home.p1">
@@ -87,7 +94,7 @@
         </a>
       </div>
 
-      <a id="cvBtn" class="btn" target="_blank" data-i18n="home.cv">View CV</a>
+      <a id="cvBtn" class="btn" href="https://gustavoborges13.github.io/curriculo/eng_index.html" target="_blank" rel="noopener" data-i18n="home.cv">View CV</a>
     </div>
   </section>
 
@@ -136,7 +143,7 @@
     <div class="timeline">
       <div class="timeline-item">
         <div class="timeline-dot"></div>
-        <div class="timeline-date" data-i18n="exp.hpe_it.date"></div>
+        <div class="timeline-date" data-i18n="exp.hpe_it.date">Aug 2022 – Aug 2024</div>
         <div class="timeline-content"
           data-images='[
             "imagens/hpe_ti/img_1.png",
@@ -145,14 +152,14 @@
             "imagens/hpe_ti/img_4.png",
             "imagens/hpe_ti/img_5.png"
           ]'>
-          <h3 data-i18n="exp.hpe_it.title"></h3>
-          <p class="company" data-i18n="exp.hpe_it.company"></p>
+          <h3 data-i18n="exp.hpe_it.title">IT Intern – Infrastructure &amp; Service Desk</h3>
+          <p class="company" data-i18n="exp.hpe_it.company">HPE Automotores do Brasil (Mitsubishi Motors)</p>
           <ul class="exp-bullets">
-            <li data-i18n-html="exp.hpe_it.b1"></li>
-            <li data-i18n-html="exp.hpe_it.b2"></li>
-            <li data-i18n-html="exp.hpe_it.b3"></li>
-            <li data-i18n-html="exp.hpe_it.b4"></li>
-            <li data-i18n-html="exp.hpe_it.b5"></li>
+            <li data-i18n-html="exp.hpe_it.b1">Worked in a corporate production environment, supporting Linux/Windows systems and ensuring service availability and stability.</li>
+            <li data-i18n-html="exp.hpe_it.b2">Active Directory administration, access management, security policies and troubleshooting in corporate networks.</li>
+            <li data-i18n-html="exp.hpe_it.b3">Preventive Data Center routines: <strong>UPS monitoring</strong>, cooling systems and fire panel checks.</li>
+            <li data-i18n-html="exp.hpe_it.b4">Created and reviewed technical documentation (KBs and runbooks) to standardize incident resolution.</li>
+            <li data-i18n-html="exp.hpe_it.b5">Developed a <strong>Java</strong> tool to automate technical reports (spreadsheets → Word/PDF), reducing ~10 minutes per ticket.</li>
           </ul>
           <button class="btn-gallery" onclick="openGallery('hpe_ti')">
             <i class="fa-solid fa-images"></i>
@@ -163,7 +170,7 @@
 
       <div class="timeline-item">
         <div class="timeline-dot"></div>
-        <div class="timeline-date" data-i18n="exp.hpe_log.date"></div>
+        <div class="timeline-date" data-i18n="exp.hpe_log.date">Jun 2021 – May 2022</div>
         <div class="timeline-content"
           data-images='[
             "imagens/hpe_logistica/renderv2.mp4",
@@ -178,12 +185,12 @@
             "imagens/hpe_logistica/img_7.png",
             "imagens/hpe_logistica/img_8.png"
           ]'>
-          <h3 data-i18n="exp.hpe_log.title"></h3>
-          <p class="company" data-i18n="exp.hpe_log.company"></p>
+          <h3 data-i18n="exp.hpe_log.title">Administrative &amp; Logistics Assistant (Apprentice)</h3>
+          <p class="company" data-i18n="exp.hpe_log.company">HPE Automotores do Brasil (Mitsubishi Motors)</p>
           <ul class="exp-bullets">
-            <li data-i18n-html="exp.hpe_log.b1"></li>
-            <li data-i18n-html="exp.hpe_log.b2"></li>
-            <li data-i18n-html="exp.hpe_log.b3"></li>
+            <li data-i18n-html="exp.hpe_log.b1">Managed logistics flow using <strong>WMS</strong> and PeopleTools, focusing on inventory validation and production line integrity.</li>
+            <li data-i18n-html="exp.hpe_log.b2">Engineering project: collaborated on a <strong>gravity roller conveyor</strong> to optimize flow and reduce forklift traffic.</li>
+            <li data-i18n-html="exp.hpe_log.b3">IoT prototyping: AGV PoC with <strong>Arduino/C++</strong> (magnetic tape line-following).</li>
           </ul>
 
           <button class="btn-gallery" onclick="openGallery('hpe_logistica')">
@@ -195,11 +202,11 @@
 
       <div class="timeline-item">
         <div class="timeline-dot"></div>
-        <div class="timeline-date" data-i18n="exp.edu.date"></div>
+        <div class="timeline-date" data-i18n="exp.edu.date">2021 – Present</div>
         <div class="timeline-content">
-          <h3 data-i18n="exp.edu.title"></h3>
-          <p class="company" data-i18n="exp.edu.company"></p>
-          <p data-i18n="exp.edu.desc"></p>
+          <h3 data-i18n="exp.edu.title">Bachelor’s Degree in Computer Science</h3>
+          <p class="company" data-i18n="exp.edu.company">Federal University of Catalão (UFCAT)</p>
+          <p data-i18n="exp.edu.desc">Building strong systems/software fundamentals while developing automation projects and following a consistent Cloud/DevOps path.</p>
         </div>
       </div>
     </div>
@@ -209,10 +216,131 @@
   <section class="projects" id="projects">
     <h2 class="heading" data-i18n-html="projects.h2">Projects <span>& Case Studies</span></h2>
     <p class="section-lead" data-i18n="projects.lead">
-      Projetos selecionados com demo, screenshots e uma wiki técnica para cada um.
+      Selected projects with demos, screenshots and technical wikis for each one.
     </p>
     <div class="projects-filters" id="projectsFilters" role="tablist" aria-label="Project categories"></div>
-    <div class="projects-list"></div>
+    <div class="projects-list">
+      <div class="project-row">
+        <div class="project-thumb"><img src="imagens/Projetos/mini_climatizador/visao_onshape_montagem.png" alt="3D-Printed Portable Air Cooler" loading="lazy"></div>
+        <div class="project-info">
+          <h3>3D-Printed Portable Air Cooler</h3>
+          <p>Functional desktop evaporative cooler modeled from scratch in Onshape 3D CAD, sliced for PLA additive manufacturing, with 12V PWM fan speed control.</p>
+          <div class="project-tags"><span>Onshape 3D</span><span>3D Printing</span><span>PLA</span><span>PWM 12V</span></div>
+          <div class="project-footer">
+            <a class="btn-wiki" href="https://github.com/GustavoBorges13/mini-climatizador-portatil-3d" target="_blank" rel="noopener"><span>GitHub</span><i class="fa-solid fa-arrow-right"></i></a>
+            <span class="project-date"><i class="fa-regular fa-calendar"></i><span>Dec 2026</span></span>
+          </div>
+        </div>
+      </div>
+      <div class="project-row">
+        <div class="project-thumb"><img src="imagens/Projetos/penguin_counting/resultado_oxford_3.jpg" alt="Penguin Counting (HOG+SVM &amp; VGG-16)" loading="lazy"></div>
+        <div class="project-info">
+          <h3>Penguin Counting (HOG+SVM &amp; VGG-16)</h3>
+          <p>Comparative computer vision pipeline for aerial penguin colony counting using classical HOG + SVM and a fine-tuned VGG-16 CNN on the Oxford Penguin Dataset.</p>
+          <div class="project-tags"><span>Python</span><span>VGG-16 CNN</span><span>HOG + SVM</span><span>Computer Vision</span></div>
+          <div class="project-footer">
+            <a class="btn-wiki" href="https://github.com/GustavoBorges13/penguin-counting-hog-svm-vgg16" target="_blank" rel="noopener"><span>GitHub</span><i class="fa-solid fa-arrow-right"></i></a>
+            <span class="project-date"><i class="fa-regular fa-calendar"></i><span>Jul 2026</span></span>
+          </div>
+        </div>
+      </div>
+      <div class="project-row">
+        <div class="project-thumb"><img src="imagens/Projetos/lstm_solar/slide_15min.png" alt="Solar Power Nowcasting (LSTM)" loading="lazy"></div>
+        <div class="project-info">
+          <h3>Solar Power Nowcasting (LSTM)</h3>
+          <p>Short-term solar generation forecasting using LSTM neural networks with an interactive Flask dashboard for real-time hyperparameter tuning.</p>
+          <div class="project-tags"><span>Python</span><span>LSTM</span><span>Deep Learning</span><span>Flask</span></div>
+          <div class="project-footer">
+            <a class="btn-wiki" href="https://github.com/GustavoBorges13/lstm-nowcasting-solar" target="_blank" rel="noopener"><span>GitHub</span><i class="fa-solid fa-arrow-right"></i></a>
+            <span class="project-date"><i class="fa-regular fa-calendar"></i><span>Jul 2026</span></span>
+          </div>
+        </div>
+      </div>
+      <div class="project-row">
+        <div class="project-thumb"><img src="imagens/Projetos/awesome_ufcat/ufcat_logo.png" alt="Awesome UFCAT + Privacy Redactor" loading="lazy"></div>
+        <div class="project-info">
+          <h3>Awesome UFCAT + Privacy Redactor</h3>
+          <p>Open-source academic archive (11+ GitHub stars) paired with a 100% client-side PDF/image PII redaction tool hosted on GitHub Pages.</p>
+          <div class="project-tags"><span>Open Source</span><span>GitHub Pages</span><span>Privacy Tool</span></div>
+          <div class="project-footer">
+            <a class="btn-wiki" href="https://github.com/GustavoBorges13/awesome-ufcat" target="_blank" rel="noopener"><span>GitHub</span><i class="fa-solid fa-arrow-right"></i></a>
+            <span class="project-date"><i class="fa-regular fa-calendar"></i><span>May 2026</span></span>
+          </div>
+        </div>
+      </div>
+      <div class="project-row">
+        <div class="project-thumb"><img src="imagens/Projetos/iot_project_1/img_1.png" alt="IoT Control Dashboard" loading="lazy"></div>
+        <div class="project-info">
+          <h3>IoT Control Dashboard</h3>
+          <p>IoT system with real-time WebSocket communication for ESP devices, including RGB control and operational monitoring through a web dashboard.</p>
+          <div class="project-tags"><span>C++</span><span>WebSockets</span><span>ESP</span><span>IoT</span></div>
+          <div class="project-footer">
+            <a class="btn-wiki" href="https://github.com/GustavoBorges13/iot_projeto_1" target="_blank" rel="noopener"><span>GitHub</span><i class="fa-solid fa-arrow-right"></i></a>
+            <span class="project-date"><i class="fa-regular fa-calendar"></i><span>Jan 2026</span></span>
+          </div>
+        </div>
+      </div>
+      <div class="project-row">
+        <div class="project-thumb"><img src="imagens/Projetos/academic_bot/architecture.png" alt="Academic Bot (Microservices)" loading="lazy"></div>
+        <div class="project-info">
+          <h3>Academic Bot (Microservices)</h3>
+          <p>Event-driven academic assistant built with FastAPI, RabbitMQ, MongoDB, MinIO S3, Prometheus/Grafana, and Docker Compose for Telegram and Discord.</p>
+          <div class="project-tags"><span>Python</span><span>Docker</span><span>RabbitMQ</span><span>MongoDB</span><span>FastAPI</span></div>
+          <div class="project-footer">
+            <a class="btn-wiki" href="https://github.com/GustavoBorges13/academic-bot" target="_blank" rel="noopener"><span>GitHub</span><i class="fa-solid fa-arrow-right"></i></a>
+            <span class="project-date"><i class="fa-regular fa-calendar"></i><span>Nov 2025</span></span>
+          </div>
+        </div>
+      </div>
+      <div class="project-row">
+        <div class="project-thumb"><img src="imagens/Projetos/minecraft_server/tela_inicial.png" alt="Minecraft Server + Admin Panel" loading="lazy"></div>
+        <div class="project-info">
+          <h3>Minecraft Server + Admin Panel</h3>
+          <p>Oracle Cloud server with an admin panel for operations, deployed on a Linux VM and accessed securely via a tunnel (Cloudflared), avoiding direct port exposure.</p>
+          <div class="project-tags"><span>Python</span><span>Oracle Cloud</span><span>Linux</span><span>Cloudflared</span></div>
+          <div class="project-footer">
+            <a class="btn-wiki" href="https://github.com/GustavoBorges13" target="_blank" rel="noopener"><span>GitHub</span><i class="fa-solid fa-arrow-right"></i></a>
+            <span class="project-date"><i class="fa-regular fa-calendar"></i><span>Nov 2025</span></span>
+          </div>
+        </div>
+      </div>
+      <div class="project-row">
+        <div class="project-thumb"><img src="imagens/Projetos/logicban/thumb.png" alt="LogicBan – Game" loading="lazy"></div>
+        <div class="project-info">
+          <h3>LogicBan – Game</h3>
+          <p>2D Java game with logic-based puzzles and level progression, developed as an academic project.</p>
+          <div class="project-tags"><span>Java</span><span>Game Dev</span><span>Graphics2D</span><span>Puzzle</span></div>
+          <div class="project-footer">
+            <a class="btn-wiki" href="https://github.com/GustavoBorges13/LogicBan" target="_blank" rel="noopener"><span>GitHub</span><i class="fa-solid fa-arrow-right"></i></a>
+            <span class="project-date"><i class="fa-regular fa-calendar"></i><span>Mar 2025</span></span>
+          </div>
+        </div>
+      </div>
+      <div class="project-row">
+        <div class="project-thumb"><img src="imagens/Projetos/vulkan_app/pipeline.png" alt="VulkanApp 2D Rendering Engine" loading="lazy"></div>
+        <div class="project-info">
+          <h3>VulkanApp 2D Rendering Engine</h3>
+          <p>Low-level 2D graphics rendering pipeline built with Python, LunarG Vulkan SDK, GLSL shaders, and containerized with Docker Compose.</p>
+          <div class="project-tags"><span>Vulkan SDK</span><span>Python</span><span>Docker</span><span>GLSL</span></div>
+          <div class="project-footer">
+            <a class="btn-wiki" href="https://github.com/GustavoBorges13/vulkanapp-graphics-api" target="_blank" rel="noopener"><span>GitHub</span><i class="fa-solid fa-arrow-right"></i></a>
+            <span class="project-date"><i class="fa-regular fa-calendar"></i><span>Sep 2024</span></span>
+          </div>
+        </div>
+      </div>
+      <div class="project-row">
+        <div class="project-thumb"><img src="imagens/hpe_ti/img_1.png" alt="Java Report Automation Tool" loading="lazy"></div>
+        <div class="project-info">
+          <h3>Java Report Automation Tool</h3>
+          <p>Internal tool to generate technical reports (spreadsheet → Word/PDF), saving ~10 minutes per ticket.</p>
+          <div class="project-tags"><span>Java</span><span>Automation</span><span>Word/PDF</span><span>Excel</span></div>
+          <div class="project-footer">
+            <a class="btn-wiki" href="https://github.com/GustavoBorges13/Conversor_XLSX-PDF" target="_blank" rel="noopener"><span>GitHub</span><i class="fa-solid fa-arrow-right"></i></a>
+            <span class="project-date"><i class="fa-regular fa-calendar"></i><span>Dec 2022</span></span>
+          </div>
+        </div>
+      </div>
+    </div>
     <div class="projects-more-wrap" id="projectsMoreWrap"></div>
   </section>
 
@@ -257,8 +385,8 @@
 
   <!-- CONTACT -->
   <section class="contact" id="contact">
-    <h2 class="heading" data-i18n-html="contact.h2">Fale <span>Comigo</span></h2>
-    <p class="section-lead" data-i18n="contact.lead"></p>
+    <h2 class="heading" data-i18n-html="contact.h2">Get <span>In Touch</span></h2>
+    <p class="section-lead" data-i18n="contact.lead">If you'd like to talk about infrastructure, automation, or a junior opportunity, reach out here.</p>
 
     <form action="https://formspree.io/f/xwvvozzr" method="POST">
       <div class="input-box">
