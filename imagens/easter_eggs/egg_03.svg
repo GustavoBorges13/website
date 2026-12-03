@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="240" height="240" viewBox="0 0 240 240">
+  <defs>
+    <radialGradient id="g" cx="50%" cy="38%" r="65%">
+      <stop offset="0%" stop-color="#2e1b18"/>
+      <stop offset="100%" stop-color="#0f090b"/>
+    </radialGradient>
+  </defs>
+  <rect width="240" height="240" fill="url(#g)"/>
+  
+    <polygon points="62,92 72,38 106,68" fill="#3f3f46" stroke="#18181b" stroke-width="3"/>
+    <polygon points="178,92 168,38 134,68" fill="#3f3f46" stroke="#18181b" stroke-width="3"/>
+    <polygon points="71,84 77,51 98,70" fill="#f4a29e"/><polygon points="169,84 163,51 142,70" fill="#f4a29e"/>
+    <ellipse cx="120" cy="166" rx="58" ry="52" fill="#3f3f46"/>
+    <ellipse cx="120" cy="176" rx="34" ry="34" fill="#d4d4d8"/>
+    <circle cx="120" cy="102" r="48" fill="#52525b" stroke="#27272a" stroke-width="3"/>
+    <path d="M68 98 C68 48, 172 48, 172 98" fill="none" stroke="#C39B71" stroke-width="7" stroke-linecap="round"/>
+    <rect x="60" y="88" width="14" height="32" rx="7" fill="#C39B71"/><rect x="166" y="88" width="14" height="32" rx="7" fill="#C39B71"/>
+    <circle cx="101" cy="99" r="9" fill="#fef08a"/><circle cx="139" cy="99" r="9" fill="#fef08a"/>
+    <ellipse cx="101" cy="99" rx="3.5" ry="7" fill="#0f090b"/><ellipse cx="139" cy="99" rx="3.5" ry="7" fill="#0f090b"/>
+    <polygon points="114,112 126,112 120,118" fill="#fb7185"/>
+    <path d="M111 122 Q120 128 129 122" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/>
+    
+  <g transform="translate(134,152)">
+    <path d="M34 9 C45 9, 45 27, 34 27" fill="none" stroke="#e5c8a6" stroke-width="4.5" stroke-linecap="round"/>
+    <rect x="2" y="2" width="34" height="33" rx="7" fill="#C39B71" stroke="#fff4e6" stroke-width="2"/>
+    <ellipse cx="19" cy="6" rx="14" ry="4" fill="#3a1d12"/>
+    <text x="19" y="24" text-anchor="middle" font-family="monospace" font-weight="700" font-size="11" fill="#0f090b">sh</text>
+    <path d="M12 -3 Q8 -11 14 -18 M23 -5 Q28 -13 21 -20" fill="none" stroke="rgba(255,244,230,0.8)" stroke-width="2.2" stroke-linecap="round"/>
+  </g>
+  
+</svg>

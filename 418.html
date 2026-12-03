@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>418 I'm a teapot | RFC 2324</title>
+  <meta name="robots" content="noindex" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+  <link rel="stylesheet" href="/css/style.css" />
+  <style>
+    .teapot-page {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      padding: 12rem 9% 6rem;
+      background: linear-gradient(to bottom, #573022, #0f090b);
+    }
+
+    .teapot-code {
+      font-size: clamp(7.5rem, 15vw, 12rem);
+      font-weight: 800;
+      line-height: 1;
+      color: var(--main-color);
+      text-shadow: 0 0 28px rgba(195, 155, 113, 0.28);
+      margin-bottom: 1rem;
+    }
+
+    .teapot-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.8rem;
+      padding: 0.5rem 1.4rem;
+      border-radius: 999px;
+      background: rgba(22, 22, 22, 0.8);
+      border: 1px solid rgba(195, 155, 113, 0.4);
+      color: var(--main-color);
+      font-family: monospace;
+      font-size: 1.3rem;
+      margin-bottom: 1.6rem;
+    }
+
+    .teapot-title {
+      font-size: clamp(2.4rem, 4vw, 3.6rem);
+      font-weight: 700;
+      margin-bottom: 1.2rem;
+    }
+
+    .teapot-desc {
+      max-width: 60rem;
+      font-size: 1.65rem;
+      line-height: 1.7;
+      color: #ddd;
+      margin-bottom: 2.2rem;
+    }
+
+    .teapot-console {
+      width: 100%;
+      max-width: 60rem;
+      text-align: left;
+      background: rgba(15, 9, 11, 0.9);
+      border: 1px solid rgba(195, 155, 113, 0.35);
+      border-radius: 1.2rem;
+      padding: 1.6rem 2rem;
+      font-family: monospace;
+      font-size: 1.35rem;
+      line-height: 1.6;
+      color: #f4e6d6;
+      margin-bottom: 2.8rem;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+    }
+
+    .teapot-console .muted { color: #94a3b8; }
+    .teapot-console .err { color: #f59e0b; }
+
+    .teapot-actions {
+      display: flex;
+      gap: 1.4rem;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <a href="/" class="logo">gustavos.xyz</a>
+
+    <nav>
+      <a href="/#home" id="navHome">Home</a>
+      <a href="/#about" id="navAbout">About</a>
+      <a href="/#skills" id="navSkills">Skills</a>
+      <a href="/#experience" id="navExp">Experience</a>
+      <a href="/#projects" id="navProj">Projects</a>
+      <a href="/#contact" id="navContact">Contact</a>
+    </nav>
+
+    <div class="header-actions">
+      <button id="langToggle" class="lang-btn lang-btn--header" type="button" aria-label="Change language">
+        <span class="lang-flag" aria-hidden="true">🇺🇸</span>
+        <span class="lang-label">EN</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="teapot-page">
+    <div class="teapot-badge">HTCPCP/1.0 · RFC 2324 (1998)</div>
+    <div class="teapot-code">418</div>
+    <h1 class="teapot-title" id="tpTitle">I'm a <span>teapot</span></h1>
+    <p class="teapot-desc" id="tpDesc">
+      The server refuses the attempt to brew coffee with a teapot (RFC 2324, Section 2.3.2 — Hyper Text Coffee Pot Control Protocol).
+    </p>
+
+    <div class="teapot-console" id="tpConsole">
+      <div><span class="muted">$</span> BREW coffee://gustavos.xyz HTCPCP/1.0</div>
+      <div><span class="err">&lt; HTTP/1.1 418 I'm a teapot</span></div>
+      <div class="muted" id="tpConsoleNote"># Short and stout. Try brewing somewhere else.</div>
+    </div>
+
+    <div class="teapot-actions">
+      <button type="button" class="btn" id="brewBtn">
+        <i class="fa-solid fa-mug-hot"></i> <span id="brewText">Try BREW again</span>
+      </button>
+      <a href="/" class="btn">
+        <i class="fa-solid fa-house"></i> <span id="homeText">Back to Home</span>
+      </a>
+    </div>
+  </main>
+
+  <footer class="footer">
+    <p>Copyright &copy; 2026 Gustavo | Infrastructure & DevOps</p>
+  </footer>
+
+  <script>
+    const COPY = {
+      en: {
+        title: "418 I'm a teapot | RFC 2324",
+        heading: "I'm a <span>teapot</span>",
+        desc: "The server refuses the attempt to brew coffee with a teapot (RFC 2324, Section 2.3.2 — Hyper Text Coffee Pot Control Protocol).",
+        note: "# Short and stout. Try brewing somewhere else.",
+        brew: "Try BREW again",
+        home: "Back to Home",
+        nav: ["Home", "About", "Skills", "Experience", "Projects", "Contact"],
+        flag: "🇺🇸",
+        label: "EN",
+        attempts: [
+          "< HTTP/1.1 418 I'm a teapot (still not a coffee machine)",
+          "< HTTP/1.1 418 I'm a teapot (Accept-Additions: milk? Nope.)",
+          "< HTTP/1.1 418 I'm a teapot (see RFC 7168 if you actually want tea!)"
+        ]
+      },
+      "pt-BR": {
+        title: "418 Eu sou um bule | RFC 2324",
+        heading: "Eu sou um <span>bule de chá</span>",
+        desc: "O servidor recusa a tentativa de passar café em um bule de chá (RFC 2324, Seção 2.3.2 — Hyper Text Coffee Pot Control Protocol).",
+        note: "# Baixinho e gordinho. Tente passar café em outro servidor.",
+        brew: "Tentar BREW de novo",
+        home: "Voltar para a Home",
+        nav: ["Início", "Sobre", "Habilidades", "Experiência", "Projetos", "Contato"],
+        flag: "🇧🇷",
+        label: "BR",
+        attempts: [
+          "< HTTP/1.1 418 I'm a teapot (continuo sendo um bule!)",
+          "< HTTP/1.1 418 I'm a teapot (nem com espresso duplo vai rolar)",
+          "< HTTP/1.1 418 I'm a teapot (veja a RFC 7168 se quiser chá)"
+        ]
+      }
+    };
+
+    const detectLang = () => {
+      const saved = localStorage.getItem("site_lang");
+      if (saved === "en" || saved === "pt-BR") return saved;
+      return (navigator.language || "en").toLowerCase().startsWith("pt") ? "pt-BR" : "en";
+    };
+
+    let current = detectLang();
+    let tries = 0;
+
+    const renderLang = (lang) => {
+      const c = COPY[lang] || COPY.en;
+      document.documentElement.lang = lang;
+      document.title = c.title;
+      document.getElementById("tpTitle").innerHTML = c.heading;
+      document.getElementById("tpDesc").textContent = c.desc;
+      document.getElementById("tpConsoleNote").textContent = c.note;
+      document.getElementById("brewText").textContent = c.brew;
+      document.getElementById("homeText").textContent = c.home;
+      ["navHome", "navAbout", "navSkills", "navExp", "navProj", "navContact"].forEach((id, i) => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = c.nav[i];
+      });
+      document.querySelector(".lang-flag").textContent = c.flag;
+      document.querySelector(".lang-label").textContent = c.label;
+      localStorage.setItem("site_lang", lang);
+    };
+
+    renderLang(current);
+
+    document.getElementById("langToggle").addEventListener("click", () => {
+      current = current === "pt-BR" ? "en" : "pt-BR";
+      renderLang(current);
+    });
+
+    document.getElementById("brewBtn").addEventListener("click", () => {
+      const c = COPY[current] || COPY.en;
+      const line = document.createElement("div");
+      line.className = "err";
+      line.textContent = c.attempts[tries % c.attempts.length];
+      tries += 1;
+      const box = document.getElementById("tpConsole");
+      box.appendChild(line);
+    });
+  </script>
+  <script src="/js/coffee-cursor.js"></script>
+</body>
+</html>

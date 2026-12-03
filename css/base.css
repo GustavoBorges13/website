@@ -59,6 +59,9 @@ span { color: var(--main-color); }
     body.has-coffee-cursor [role="button"],
     body.has-coffee-cursor .wiki-media,
     body.has-coffee-cursor .close-lightbox,
+    body.has-coffee-cursor .scroll-rail,
+    body.has-coffee-cursor .scroll-rail-dot,
+    body.has-coffee-cursor .footer-coffee-egg,
     body.has-coffee-cursor #menu-icon {
         cursor: none !important;
     }

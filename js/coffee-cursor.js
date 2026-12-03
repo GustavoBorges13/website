@@ -42,7 +42,9 @@
 
   let visible = false;
   let hoveringInteractive = false;
+  let nearRail = false;
   let hoverProgress = 0;
+  let railModeProgress = 0;
   let hoverSpin = 0;
 
   let mx = width * 0.5;
@@ -72,6 +74,20 @@
 
   const CLICKABLE_SEL =
     "a, button, [role='tab'], [role='button'], .btn, .btn-wiki, .filter-btn, .wiki-media, .gallery-thumb-btn, .close-lightbox, .scroll-rail-dot, #menu-icon";
+
+  const checkRailProximity = (x, y) => {
+    const rail = document.getElementById("scrollRail");
+    if (!rail || document.body.classList.contains("wiki-open") || document.body.classList.contains("no-scroll")) {
+      if (rail) rail.classList.remove("is-near");
+      return false;
+    }
+    const style = window.getComputedStyle(rail);
+    if (style.display === "none" || style.opacity === "0") return false;
+    const r = rail.getBoundingClientRect();
+    const near = x >= r.left - 44 && x <= r.right + 22 && y >= r.top - 28 && y <= r.bottom + 28;
+    rail.classList.toggle("is-near", near);
+    return near;
+  };
 
   const spawnSteam = (x, y, count = 1, boost = 1) => {
     for (let i = 0; i < count; i++) {
@@ -111,6 +127,7 @@
     my = e.clientY;
     const t = e.target;
     hoveringInteractive = !!(t && t.closest && t.closest(CLICKABLE_SEL));
+    nearRail = checkRailProximity(mx, my);
   }, { passive: true });
 
   window.addEventListener("mousedown", () => {
@@ -122,7 +139,46 @@
 
   document.addEventListener("mouseleave", () => {
     visible = false;
+    nearRail = false;
+    document.getElementById("scrollRail")?.classList.remove("is-near");
   });
+
+  const drawBrownArrow = () => {
+    if (railModeProgress <= 0.02) return;
+    ctx.save();
+    ctx.translate(mx, my);
+    ctx.globalAlpha = railModeProgress;
+    const scale = 0.7 + railModeProgress * 0.35;
+    ctx.scale(scale, scale);
+
+    // Subtle white highlight dot when hovering a rail dot
+    if (hoveringInteractive) {
+      ctx.beginPath();
+      ctx.arc(0, 0, 12, 0, Math.PI * 2);
+      ctx.strokeStyle = "rgba(255, 250, 244, 0.75)";
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+    }
+
+    // Crisp brown/crema cartoon arrow pointer
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(15, 11);
+    ctx.lineTo(7.5, 12.2);
+    ctx.lineTo(11, 20);
+    ctx.lineTo(8, 21.4);
+    ctx.lineTo(4.5, 13.6);
+    ctx.lineTo(0.2, 18.2);
+    ctx.closePath();
+
+    ctx.fillStyle = "#6c3923";
+    ctx.fill();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = hoveringInteractive ? "#fff8ef" : "#C39B71";
+    ctx.lineJoin = "round";
+    ctx.stroke();
+    ctx.restore();
+  };
 
   const drawHoverRing = () => {
     if (hoverProgress <= 0.01) return;
@@ -279,9 +335,11 @@
     prevMy = my;
     const speed = Math.hypot(mvx, mvy);
 
-    // Smoothly animate white hover highlight ring
+    // Smoothly animate white hover highlight ring & rail arrow morph
     const targetHover = hoveringInteractive ? 1 : 0;
     hoverProgress += (targetHover - hoverProgress) * Math.min(1, dt * 14);
+    const targetRail = nearRail ? 1 : 0;
+    railModeProgress += (targetRail - railModeProgress) * Math.min(1, dt * 16);
     hoverSpin += dt * (hoveringInteractive ? 2.4 : 0.8);
 
     // Center mug tightly on cursor (mx, my)
@@ -365,8 +423,14 @@
     }
 
     if (visible) {
-      drawHoverRing();
-      drawCartoonMug();
+      if (railModeProgress < 0.98) {
+        ctx.save();
+        ctx.globalAlpha = 1 - railModeProgress;
+        drawHoverRing();
+        drawCartoonMug();
+        ctx.restore();
+      }
+      drawBrownArrow();
     }
 
     requestAnimationFrame(tick);

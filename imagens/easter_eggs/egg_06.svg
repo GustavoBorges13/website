@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="240" height="240" viewBox="0 0 240 240">
+  <defs>
+    <radialGradient id="g" cx="50%" cy="38%" r="65%">
+      <stop offset="0%" stop-color="#162129"/>
+      <stop offset="100%" stop-color="#0a0d11"/>
+    </radialGradient>
+  </defs>
+  <rect width="240" height="240" fill="url(#g)"/>
+  
+    <line x1="120" y1="30" x2="120" y2="54" stroke="#C39B71" stroke-width="4"/>
+    <circle cx="120" cy="26" r="7" fill="#38bdf8"/>
+    <rect x="66" y="130" width="108" height="76" rx="18" fill="#334155" stroke="#94a3b8" stroke-width="3"/>
+    <rect x="74" y="54" width="92" height="68" rx="16" fill="#475569" stroke="#cbd5e1" stroke-width="3"/>
+    <rect x="86" y="70" width="68" height="36" rx="8" fill="#0f172a"/>
+    <circle cx="105" cy="88" r="7" fill="#38bdf8"/><circle cx="135" cy="88" r="7" fill="#38bdf8"/>
+    <path d="M108 100 Q120 106 132 100" fill="none" stroke="#C39B71" stroke-width="2.5" stroke-linecap="round"/>
+    <text x="102" y="168" text-anchor="middle" font-family="monospace" font-size="14" font-weight="700" fill="#C39B71">CLOUD</text>
+    
+  <g transform="translate(138,146)">
+    <path d="M34 9 C45 9, 45 27, 34 27" fill="none" stroke="#e5c8a6" stroke-width="4.5" stroke-linecap="round"/>
+    <rect x="2" y="2" width="34" height="33" rx="7" fill="#C39B71" stroke="#fff4e6" stroke-width="2"/>
+    <ellipse cx="19" cy="6" rx="14" ry="4" fill="#3a1d12"/>
+    <text x="19" y="24" text-anchor="middle" font-family="monospace" font-weight="700" font-size="11" fill="#0f090b">418</text>
+    <path d="M12 -3 Q8 -11 14 -18 M23 -5 Q28 -13 21 -20" fill="none" stroke="rgba(255,244,230,0.8)" stroke-width="2.2" stroke-linecap="round"/>
+  </g>
+  
+</svg>

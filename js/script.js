@@ -1058,7 +1058,7 @@ const Router = (() => {
 
 
 // =======================
-// Profile Avatar Easter Egg (5 clicks -> Linux Penguin w/ Coffee)
+// Profile Avatar Easter Egg (5 clicks -> 1 of 10 random mascots + auto-restore)
 // =======================
 const ProfileEgg = (() => {
   const wrap = document.getElementById("profileEgg");
@@ -1066,23 +1066,36 @@ const ProfileEgg = (() => {
   const cracks = document.getElementById("profileCracks");
   const penguinBox = document.getElementById("profilePenguin");
 
+  const EGG_ASSETS = [
+    { src: "imagens/easter_eggs/egg_01.svg", label: "Tux + Espresso" },
+    { src: "imagens/easter_eggs/egg_02.svg", label: "Tux Astronaut" },
+    { src: "imagens/easter_eggs/egg_03.svg", label: "DevOps Kitty" },
+    { src: "imagens/easter_eggs/egg_04.svg", label: "Debug Duck" },
+    { src: "imagens/easter_eggs/egg_05.svg", label: "03:00 AM Owl" },
+    { src: "imagens/easter_eggs/egg_06.svg", label: "HTTP 418 Bot" },
+    { src: "imagens/easter_eggs/egg_07.svg", label: "K8s Octopus" },
+    { src: "imagens/easter_eggs/egg_08.svg", label: "Arch Fox (btw)" },
+    { src: "imagens/easter_eggs/egg_09.svg", label: "Git Raccoon" },
+    { src: "imagens/easter_eggs/egg_10.svg", label: "RFC 2324 Teapot" },
+  ];
+
+  const RESTORE_DELAY_MS = 9000;
   let clicks = 0;
   let hatched = false;
+  let lastEggIdx = -1;
+  let restoreTimer = null;
 
   const CRACK_PATHS = [
-    // Stage 2: first fracture
     `<svg viewBox="0 0 200 200" fill="none">
       <path d="M136 22 L114 68 L128 96 L102 126" stroke="rgba(255,255,255,0.85)" stroke-width="2.4" stroke-linecap="round"/>
       <path d="M114 68 L84 58" stroke="rgba(255,255,255,0.65)" stroke-width="1.6" stroke-linecap="round"/>
     </svg>`,
-    // Stage 3: spreading cracks
     `<svg viewBox="0 0 200 200" fill="none">
       <path d="M136 22 L114 68 L128 96 L102 126 L78 168" stroke="rgba(255,255,255,0.9)" stroke-width="2.6" stroke-linecap="round"/>
       <path d="M114 68 L84 58 L48 76" stroke="rgba(255,255,255,0.75)" stroke-width="1.8" stroke-linecap="round"/>
       <path d="M128 96 L168 110" stroke="rgba(255,255,255,0.7)" stroke-width="1.8" stroke-linecap="round"/>
       <path d="M36 122 L80 112 L102 126" stroke="rgba(195,155,113,0.8)" stroke-width="1.7" stroke-linecap="round"/>
     </svg>`,
-    // Stage 4: heavy spiderweb before breaking
     `<svg viewBox="0 0 200 200" fill="none">
       <path d="M136 22 L114 68 L128 96 L102 126 L78 168" stroke="#fff" stroke-width="2.8" stroke-linecap="round"/>
       <path d="M114 68 L84 58 L48 76 L26 60" stroke="rgba(255,255,255,0.85)" stroke-width="2" stroke-linecap="round"/>
@@ -1092,66 +1105,6 @@ const ProfileEgg = (() => {
       <path d="M158 148 L120 138 L102 126" stroke="rgba(255,255,255,0.75)" stroke-width="1.8" stroke-linecap="round"/>
     </svg>`,
   ];
-
-  const TUX_COFFEE_SVG = `
-    <svg viewBox="0 0 240 240" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Linux Penguin drinking coffee">
-      <defs>
-        <linearGradient id="tuxMug" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stop-color="#d8b084"/>
-          <stop offset="100%" stop-color="#8a5f3b"/>
-        </linearGradient>
-      </defs>
-      <!-- Subtle glow behind Tux -->
-      <circle cx="120" cy="130" r="88" fill="rgba(195,155,113,0.10)"/>
-      <!-- Feet -->
-      <ellipse cx="92" cy="204" rx="22" ry="10" fill="#f39c12"/>
-      <ellipse cx="148" cy="204" rx="22" ry="10" fill="#f39c12"/>
-      <!-- Body (Tux black) -->
-      <ellipse cx="120" cy="142" rx="64" ry="70" fill="#18181b" stroke="#09090b" stroke-width="3"/>
-      <!-- Belly (white) -->
-      <ellipse cx="120" cy="150" rx="44" ry="54" fill="#f8fafc"/>
-      <!-- Left wing -->
-      <ellipse cx="62" cy="146" rx="16" ry="36" transform="rotate(18 62 146)" fill="#18181b"/>
-      <!-- Right wing holding mug -->
-      <ellipse cx="176" cy="146" rx="16" ry="34" transform="rotate(-24 176 146)" fill="#18181b"/>
-      <!-- Cozy gold scarf -->
-      <path d="M74 106 Q120 122 166 106 Q168 118 162 122 Q120 136 78 122 Q72 118 74 106 Z" fill="#C39B71"/>
-      <path d="M132 117 L146 150 L130 153 L120 122 Z" fill="#a87e53"/>
-      <!-- Head -->
-      <circle cx="120" cy="76" r="44" fill="#18181b" stroke="#09090b" stroke-width="3"/>
-      <!-- Eye whites -->
-      <ellipse cx="104" cy="70" rx="11" ry="13" fill="#ffffff"/>
-      <ellipse cx="136" cy="70" rx="11" ry="13" fill="#ffffff"/>
-      <!-- Pupils -->
-      <circle cx="106" cy="71" r="5.2" fill="#0f090b"/>
-      <circle cx="134" cy="71" r="5.2" fill="#0f090b"/>
-      <circle cx="108" cy="69" r="2" fill="#ffffff"/>
-      <circle cx="136" cy="69" r="2" fill="#ffffff"/>
-      <!-- Rosy cheeks -->
-      <ellipse cx="89" cy="83" rx="6" ry="3.5" fill="rgba(244, 114, 182, 0.45)"/>
-      <ellipse cx="151" cy="83" rx="6" ry="3.5" fill="rgba(244, 114, 182, 0.45)"/>
-      <!-- Orange beak -->
-      <path d="M107 82 Q120 76 133 82 Q120 98 107 82 Z" fill="#f59e0b" stroke="#b45309" stroke-width="1.5"/>
-      <!-- Coffee mug in front -->
-      <g transform="translate(132, 134)">
-        <!-- Handle -->
-        <path d="M36 10 C48 10, 48 30, 36 30" fill="none" stroke="#e5c8a6" stroke-width="5" stroke-linecap="round"/>
-        <!-- Mug body -->
-        <rect x="2" y="2" width="36" height="36" rx="7" fill="url(#tuxMug)" stroke="#fff4e6" stroke-width="2"/>
-        <!-- Espresso rim -->
-        <ellipse cx="20" cy="6" rx="16" ry="4.5" fill="#3a1d12"/>
-        <!-- Tiny Linux terminal prompt on mug -->
-        <text x="20" y="26" text-anchor="middle" font-family="monospace" font-weight="700" font-size="12" fill="#0f090b">&gt;_</text>
-        <!-- Steam -->
-        <path d="M12 -4 Q8 -12 14 -20" fill="none" stroke="rgba(255,244,230,0.75)" stroke-width="2.2" stroke-linecap="round">
-          <animate attributeName="opacity" values="0.2;0.85;0.2" dur="2.2s" repeatCount="indefinite"/>
-        </path>
-        <path d="M22 -6 Q27 -15 20 -24" fill="none" stroke="rgba(255,244,230,0.75)" stroke-width="2.2" stroke-linecap="round">
-          <animate attributeName="opacity" values="0.75;0.2;0.75" dur="2.6s" repeatCount="indefinite"/>
-        </path>
-      </g>
-    </svg>
-  `;
 
   const triggerAnim = (cls) => {
     if (!wrap) return;
@@ -1177,10 +1130,41 @@ const ProfileEgg = (() => {
     }
   };
 
+  const pickRandomEgg = () => {
+    let idx = Math.floor(Math.random() * EGG_ASSETS.length);
+    if (EGG_ASSETS.length > 1 && idx === lastEggIdx) {
+      idx = (idx + 1 + Math.floor(Math.random() * (EGG_ASSETS.length - 1))) % EGG_ASSETS.length;
+    }
+    lastEggIdx = idx;
+    return EGG_ASSETS[idx];
+  };
+
+  const restoreAvatar = () => {
+    clearTimeout(restoreTimer);
+    if (!hatched || !penguinBox || !img) return;
+    penguinBox.style.opacity = "0";
+    setTimeout(() => {
+      penguinBox.classList.add("hidden");
+      penguinBox.innerHTML = "";
+      penguinBox.style.opacity = "";
+      img.style.display = "block";
+      if (cracks) cracks.innerHTML = "";
+      clicks = 0;
+      hatched = false;
+      triggerAnim("egg-pop");
+    }, 320);
+  };
+
+  const scheduleRestore = () => {
+    clearTimeout(restoreTimer);
+    restoreTimer = setTimeout(restoreAvatar, RESTORE_DELAY_MS);
+  };
+
   const handleClick = () => {
     if (!wrap || !img) return;
     if (hatched) {
       triggerAnim("egg-pop");
+      scheduleRestore();
       return;
     }
 
@@ -1202,9 +1186,12 @@ const ProfileEgg = (() => {
       img.style.display = "none";
       if (cracks) cracks.innerHTML = "";
       if (penguinBox) {
-        penguinBox.innerHTML = TUX_COFFEE_SVG;
+        const picked = pickRandomEgg();
+        penguinBox.innerHTML = `<img src="${picked.src}" alt="${picked.label}" title="${picked.label}" />`;
         penguinBox.classList.remove("hidden");
+        penguinBox.style.transition = "opacity 0.3s ease";
       }
+      scheduleRestore();
     }
   };
 

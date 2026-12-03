@@ -1,6 +1,7 @@
 /* js/ambient-bg.js
- * Subtle low-opacity ambient liquid ribbons and floating coffee motes.
- * Designed to add quiet depth without distracting from content.
+ * Two-zone lightweight canvas backdrop:
+ *  1. Home zone: world-anchored coffee liquid waves + gentle coffee bubbles (scrolls away naturally into About).
+ *  2. Dark lower sections: viewport-wrapped 3D parallax starfield & cosmic dust that shifts upward as you scroll.
  */
 (() => {
   const prefersReduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -24,10 +25,14 @@
   let h = window.innerHeight;
   let dpr = Math.min(window.devicePixelRatio || 1, 1.5);
 
+  const homeEl = document.getElementById("home");
+  let homeH = homeEl ? homeEl.offsetHeight : h;
+
   const resize = () => {
     dpr = Math.min(window.devicePixelRatio || 1, 1.5);
     w = window.innerWidth;
     h = window.innerHeight;
+    homeH = homeEl ? homeEl.offsetHeight : h;
     canvas.width = Math.floor(w * dpr);
     canvas.height = Math.floor(h * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -35,37 +40,160 @@
   resize();
   window.addEventListener("resize", resize);
 
-  // Subtle ambient drifting coffee/gold motes
-  const moteCount = Math.min(26, Math.max(12, Math.floor(w / 65)));
-  const motes = Array.from({ length: moteCount }, () => ({
+  // Zone 1: Coffee bubbles (live only inside Home section)
+  const bubbleCount = Math.min(20, Math.max(10, Math.floor(w / 85)));
+  const bubbles = Array.from({ length: bubbleCount }, () => ({
     x: Math.random() * w,
-    y: Math.random() * h,
-    r: 1.1 + Math.random() * 2.2,
-    vy: -(6 + Math.random() * 12),
-    vx: (Math.random() - 0.5) * 6,
+    y: Math.random() * homeH,
+    r: 1.5 + Math.random() * 3.2,
+    vy: -(10 + Math.random() * 14),
+    vx: (Math.random() - 0.5) * 7,
     phase: Math.random() * Math.PI * 2,
-    alpha: 0.04 + Math.random() * 0.08,
+    alpha: 0.08 + Math.random() * 0.14,
+    ring: Math.random() > 0.45,
   }));
 
-  // Two gentle organic liquid waves along bottom + soft side glow
+  // Zone 2: Viewport-wrapped space stars & cosmic motes (only visible particles drawn)
+  const starCount = Math.min(62, Math.max(28, Math.floor(w / 24)));
+  const stars = Array.from({ length: starCount }, () => {
+    const tier = Math.random();
+    const depth = tier < 0.45 ? 0.18 : tier < 0.8 ? 0.36 : 0.62;
+    return {
+      x: Math.random(),
+      y: Math.random(),
+      r: depth < 0.25 ? 0.9 : depth < 0.45 ? 1.35 : 1.9,
+      depth,
+      phase: Math.random() * Math.PI * 2,
+      twinkleSpeed: 0.8 + Math.random() * 1.6,
+      alpha: 0.22 + depth * 0.55,
+      warm: Math.random() > 0.72,
+    };
+  });
+
+  const dustCount = 12;
+  const cosmicDust = Array.from({ length: dustCount }, () => ({
+    x: Math.random(),
+    y: Math.random(),
+    r: 18 + Math.random() * 32,
+    depth: 0.28 + Math.random() * 0.25,
+    alpha: 0.018 + Math.random() * 0.022,
+    warm: Math.random() > 0.5,
+  }));
+
   let t = 0;
   let last = performance.now();
 
-  const drawWave = (baseY, amp, freq, speed, phaseOffset, fill) => {
-    const scrollShift = (window.scrollY || 0) * 0.0008;
-    ctx.beginPath();
-    ctx.moveTo(0, h);
-    for (let x = 0; x <= w + 40; x += 40) {
-      const y =
-        baseY +
-        Math.sin(x * freq + t * speed + phaseOffset + scrollShift) * amp +
-        Math.cos(x * freq * 0.55 - t * speed * 0.7 + phaseOffset) * (amp * 0.45);
-      ctx.lineTo(x, y);
+  const drawHomeLiquid = (sy, homeAlpha) => {
+    // Anchor waves near bottom edge of #home so scrolling down moves them up and out naturally
+    const anchorY = homeH - 46 - sy;
+    if (anchorY < -140 || anchorY > h + 140) return;
+
+    const drawRibbon = (offsetY, amp, freq, speed, phaseOffset, fill) => {
+      const base = anchorY + offsetY;
+      ctx.beginPath();
+      ctx.moveTo(0, base + 180);
+      for (let x = 0; x <= w + 40; x += 40) {
+        const y =
+          base +
+          Math.sin(x * freq + t * speed + phaseOffset) * amp +
+          Math.cos(x * freq * 0.55 - t * speed * 0.65 + phaseOffset) * (amp * 0.45);
+        ctx.lineTo(x, y);
+      }
+      ctx.lineTo(w, base + 180);
+      ctx.closePath();
+      ctx.fillStyle = fill;
+      ctx.fill();
+    };
+
+    ctx.save();
+    ctx.globalAlpha = homeAlpha;
+    drawRibbon(-18, 16, 0.0028, 0.55, 0, "rgba(87, 48, 34, 0.28)");
+    drawRibbon(-4, 12, 0.0038, 0.75, 1.9, "rgba(195, 155, 113, 0.085)");
+
+    // Blend seamlessly into #0f090b below the wave crest
+    const fadeGrad = ctx.createLinearGradient(0, anchorY + 4, 0, anchorY + 130);
+    fadeGrad.addColorStop(0, "rgba(15, 9, 11, 0)");
+    fadeGrad.addColorStop(1, "rgba(15, 9, 11, 1)");
+    ctx.fillStyle = fadeGrad;
+    ctx.fillRect(0, anchorY + 4, w, 140);
+    ctx.restore();
+  };
+
+  const drawHomeBubbles = (dt, sy, homeAlpha) => {
+    if (homeAlpha <= 0.01) return;
+    for (const b of bubbles) {
+      b.phase += dt * 1.1;
+      b.y += b.vy * dt;
+      b.x += (b.vx + Math.sin(b.phase) * 6) * dt;
+      if (b.y < 10) {
+        b.y = homeH - 12;
+        b.x = Math.random() * w;
+      }
+      if (b.x < -10) b.x = w + 10;
+      if (b.x > w + 10) b.x = -10;
+
+      const screenY = b.y - sy;
+      if (screenY < -12 || screenY > h + 12) continue;
+
+      const a = b.alpha * homeAlpha;
+      ctx.beginPath();
+      ctx.arc(b.x, screenY, b.r, 0, Math.PI * 2);
+      if (b.ring) {
+        ctx.strokeStyle = `rgba(195, 155, 113, ${a.toFixed(3)})`;
+        ctx.lineWidth = 1;
+        ctx.stroke();
+      } else {
+        ctx.fillStyle = `rgba(195, 155, 113, ${(a * 0.75).toFixed(3)})`;
+        ctx.fill();
+      }
     }
-    ctx.lineTo(w, h);
-    ctx.closePath();
-    ctx.fillStyle = fill;
-    ctx.fill();
+  };
+
+  const drawSpaceField = (sy, spaceAlpha) => {
+    if (spaceAlpha <= 0.01) return;
+    const wrapH = h + 120;
+    const transitionY = Math.max(0, homeH * 0.72 - sy);
+
+    ctx.save();
+    // Clip stars so they never appear inside the upper warm Home region
+    if (transitionY > 0) {
+      ctx.beginPath();
+      ctx.rect(0, transitionY, w, Math.max(0, h - transitionY));
+      ctx.clip();
+    }
+
+    // Soft cosmic nebula wisps
+    for (const d of cosmicDust) {
+      const sx = d.x * w;
+      const rawY = d.y * wrapH - sy * d.depth;
+      const screenY = ((rawY % wrapH) + wrapH) % wrapH - 60;
+      if (screenY < -d.r || screenY > h + d.r) continue;
+      const g = ctx.createRadialGradient(sx, screenY, 2, sx, screenY, d.r);
+      const col = d.warm ? "195, 155, 113" : "180, 198, 255";
+      g.addColorStop(0, `rgba(${col}, ${(d.alpha * spaceAlpha).toFixed(4)})`);
+      g.addColorStop(1, `rgba(${col}, 0)`);
+      ctx.fillStyle = g;
+      ctx.fillRect(sx - d.r, screenY - d.r, d.r * 2, d.r * 2);
+    }
+
+    // Parallax stars moving upward as user scrolls down
+    for (const s of stars) {
+      const sx = s.x * w;
+      const rawY = s.y * wrapH - sy * s.depth;
+      const screenY = ((rawY % wrapH) + wrapH) % wrapH - 60;
+      if (screenY < -6 || screenY > h + 6) continue;
+
+      const twinkle = 0.65 + 0.35 * Math.sin(t * s.twinkleSpeed + s.phase);
+      const a = s.alpha * twinkle * spaceAlpha;
+      ctx.beginPath();
+      ctx.arc(sx, screenY, s.r, 0, Math.PI * 2);
+      ctx.fillStyle = s.warm
+        ? `rgba(232, 200, 162, ${a.toFixed(3)})`
+        : `rgba(226, 234, 255, ${a.toFixed(3)})`;
+      ctx.fill();
+    }
+
+    ctx.restore();
   };
 
   const tick = (now) => {
@@ -75,33 +203,19 @@
 
     ctx.clearRect(0, 0, w, h);
 
-    // Gentle soft corner glow (subtle espresso warmth)
-    const g = ctx.createRadialGradient(w * 0.88, h * 0.18, 20, w * 0.88, h * 0.18, Math.max(w, h) * 0.42);
-    g.addColorStop(0, "rgba(195, 155, 113, 0.045)");
-    g.addColorStop(1, "rgba(195, 155, 113, 0)");
-    ctx.fillStyle = g;
-    ctx.fillRect(0, 0, w, h);
+    const sy = window.scrollY || 0;
+    const wikiOpen = document.body.classList.contains("wiki-open");
 
-    // Two slow liquid waves near bottom
-    drawWave(h * 0.88, 22, 0.0028, 0.45, 0, "rgba(87, 48, 34, 0.09)");
-    drawWave(h * 0.92, 16, 0.0036, 0.62, 2.1, "rgba(195, 155, 113, 0.045)");
+    if (!wikiOpen) {
+      const homeAlpha = Math.max(0, Math.min(1, 1 - Math.max(0, sy - homeH * 0.35) / (homeH * 0.55)));
+      const spaceAlpha = Math.max(0, Math.min(1, (sy - homeH * 0.25) / (homeH * 0.55)));
 
-    // Subtle rising motes
-    for (const m of motes) {
-      m.phase += dt * 0.9;
-      m.y += m.vy * dt;
-      m.x += (m.vx + Math.sin(m.phase) * 5) * dt;
-      if (m.y < -12) {
-        m.y = h + 12;
-        m.x = Math.random() * w;
-      }
-      if (m.x < -12) m.x = w + 12;
-      if (m.x > w + 12) m.x = -12;
-
-      ctx.beginPath();
-      ctx.arc(m.x, m.y, m.r, 0, Math.PI * 2);
-      ctx.fillStyle = `rgba(195, 155, 113, ${m.alpha.toFixed(3)})`;
-      ctx.fill();
+      drawHomeLiquid(sy, homeAlpha);
+      drawHomeBubbles(dt, sy, homeAlpha);
+      drawSpaceField(sy, spaceAlpha);
+    } else {
+      // Subtle space stars inside dark Wiki view
+      drawSpaceField(sy, 0.45);
     }
 
     requestAnimationFrame(tick);
