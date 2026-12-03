@@ -103,38 +103,57 @@ body::-webkit-scrollbar,
     border-radius: 4px;
 }
 
-/* Custom cartoon coffee cursor on desktop fine pointers */
-@media (pointer: fine) {
-    body.has-coffee-cursor,
-    body.has-coffee-cursor a,
-    body.has-coffee-cursor button,
-    body.has-coffee-cursor [role="tab"],
-    body.has-coffee-cursor [role="button"],
-    body.has-coffee-cursor .wiki-media,
-    body.has-coffee-cursor .close-lightbox,
-    body.has-coffee-cursor .scroll-rail,
-    body.has-coffee-cursor .scroll-rail-dot,
-    body.has-coffee-cursor .conveyor-item,
-    body.has-coffee-cursor #menu-icon {
-        cursor: none !important;
-    }
-    body.has-coffee-cursor input,
-    body.has-coffee-cursor textarea,
-    body.has-coffee-cursor select {
-        cursor: text !important;
-    }
-    body.has-coffee-cursor #contact input,
-    body.has-coffee-cursor #contact textarea {
-        cursor: none !important;
-    }
-    body.has-coffee-cursor.is-dragging-toy,
-    body.has-coffee-cursor.is-dragging-toy * {
-        cursor: none !important;
-    }
+/* Custom cartoon coffee cursor (only active when JS detects non-touch desktop) */
+body.has-coffee-cursor,
+body.has-coffee-cursor *,
+body.has-coffee-cursor *:hover,
+body.has-coffee-cursor *:active {
+    cursor: none !important;
+}
+body.has-coffee-cursor.is-dragging-toy,
+body.has-coffee-cursor.is-dragging-toy * {
+    cursor: none !important;
 }
 body.is-dragging-toy,
 body.is-dragging-toy * {
     pointer-events: none !important;
     user-select: none !important;
     -webkit-user-select: none !important;
+}
+
+/* Subtle dismissible notice when JavaScript is disabled (NoScript) */
+.noscript-toggle {
+    display: none;
+}
+.noscript-banner {
+    position: fixed;
+    left: 2rem;
+    bottom: 2rem;
+    z-index: 11000;
+    max-width: 42rem;
+    display: flex;
+    align-items: center;
+    gap: 1.2rem;
+    padding: 1.1rem 1.5rem;
+    border-radius: 1rem;
+    background: rgba(18, 12, 11, 0.94);
+    border: 1px solid rgba(195, 155, 113, 0.45);
+    color: #f3e8dc;
+    font-size: 1.3rem;
+    line-height: 1.45;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
+}
+.noscript-close {
+    flex-shrink: 0;
+    font-size: 2rem;
+    line-height: 1;
+    color: var(--main-color);
+    cursor: pointer;
+    padding: 0.2rem 0.5rem;
+}
+.noscript-close:hover {
+    color: #fff;
+}
+.noscript-toggle:checked + .noscript-banner {
+    display: none;
 }
