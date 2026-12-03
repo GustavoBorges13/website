@@ -550,13 +550,14 @@
 
   /**
    * Constrain dragged block center against the U-shaped basket walls:
-   * - Inside (`b.inBasketZone === true`): bounded left/right/bottom, free out open top.
-   * - Outside (`b.inBasketZone === false`): blocked across left/right/bottom walls;
+   * - Inside (`inside === true`): bounded left/right/bottom, free out open top.
+   * - Outside (`inside === false`): blocked across left/right/bottom walls;
    *   may only enter down through open top rim.
+   * Returns the resolved center and the resulting inside/outside ownership.
+   * Pure: the caller decides which position's ownership to persist.
    */
-  const constrainDragCenter = (b, prevCX, prevCY, rawCX, rawCY, bRect) => {
-    if (!bRect) return { cx: rawCX, cy: rawCY };
-    const r = b.radius || BLOCK_RADIUS;
+  const constrainDragCenterAt = (r, inside, prevCX, prevCY, rawCX, rawCY, bRect) => {
+    if (!bRect) return { cx: rawCX, cy: rawCY, inside };
     const pad = 3;
     const leftLine = bRect.left;
     const rightLine = bRect.right;
@@ -572,13 +573,13 @@
     // inside the opening, so require that for a clean drop.
     const rimPad = r + 2;
 
-    if (b.inBasketZone) {
+    if (inside) {
       const cx = clamp(rawCX, insideLeft, insideRight);
       const cy = Math.min(insideBottom, rawCY);
       if (cy < topLine - r * 0.35) {
-        b.inBasketZone = false;
+        inside = false;
       } else {
-        return { cx, cy };
+        return { cx, cy, inside: true };
       }
     }
 
@@ -592,10 +593,11 @@
       rawCX >= leftLine + rimPad &&
       rawCX <= rightLine - rimPad
     ) {
-      b.inBasketZone = true;
+      inside = true;
       return {
         cx: clamp(rawCX, insideLeft, insideRight),
         cy: Math.min(insideBottom, rawCY),
+        inside: true,
       };
     }
 
@@ -705,14 +707,14 @@
     // buoyancy and the inner walls take over. The solid walls above guarantee
     // this can only happen by coming over the open top.
     if (cx > leftLine && cx < rightLine && cy > topLine && cy < bottomLine) {
-      b.inBasketZone = true;
+      inside = true;
       cx = clamp(cx, insideLeft, insideRight);
       cy = Math.min(cy, insideBottom);
     } else {
-      b.inBasketZone = false;
+      inside = false;
     }
 
-    return { cx, cy };
+    return { cx, cy, inside };
   };
 
   const attachDragBehavior = (b) => {
@@ -1182,7 +1184,16 @@
 
           // Constrain the pointer target against the basket walls, then apply
           // the shared magnetic follow used by blocks and the mascot ball.
-          const nextPos = constrainDragCenter(b, curCX, curCY, b.dragRawCX, b.dragRawCY, bRect);
+          const zoneBefore = b.inBasketZone;
+          const nextPos = constrainDragCenterAt(
+            b.radius || BLOCK_RADIUS,
+            zoneBefore,
+            curCX,
+            curCY,
+            b.dragRawCX,
+            b.dragRawCY,
+            bRect
+          );
           let targetCX = nextPos.cx;
           let targetCY = nextPos.cy;
 
@@ -1256,6 +1267,49 @@
           const sx = getScrollX();
           targetCX = clamp(targetCX, sx + b.w * 0.5 + 2, sx + window.innerWidth - b.w * 0.5 - 2);
           targetCY = Math.min(targetCY, getFloorDocY() - b.h * 0.5);
+
+          // Constrain the *body's* final position too, from its own previous
+          // position. The magnetic trail can otherwise leave the body a few
+          // pixels inside a wall band even when the target is outside, and a
+          // long diagonal step can cut the bottom corner. Re-resolving here
+          // makes the held body slide around the wall instead of through it.
+          const bodyPos = constrainDragCenterAt(
+            b.radius || BLOCK_RADIUS,
+            zoneBefore,
+            curCX,
+            curCY,
+            targetCX,
+            targetCY,
+            bRect
+          );
+          b.inBasketZone = bodyPos.inside;
+          targetCX = bodyPos.cx;
+          targetCY = bodyPos.cy;
+
+          // While a wall pins the body, the eased target can run ahead of it.
+          // Cap the catch-up to a little more than the pointer's own movement
+          // so a release slides out smoothly instead of snapping many pixels in
+          // one frame. Fast free drags are unaffected (the body is already
+          // within the small magnetic trail).
+          const capDX = targetCX - curCX;
+          const capDY = targetCY - curCY;
+          const capDist = Math.hypot(capDX, capDY);
+          const maxBodyStep = pointerMove + 16;
+          if (capDist > maxBodyStep) {
+            const k = maxBodyStep / capDist;
+            const capped = constrainDragCenterAt(
+              b.radius || BLOCK_RADIUS,
+              b.inBasketZone,
+              curCX,
+              curCY,
+              curCX + capDX * k,
+              curCY + capDY * k,
+              bRect
+            );
+            b.inBasketZone = capped.inside;
+            targetCX = capped.cx;
+            targetCY = capped.cy;
+          }
           b.px = targetCX - b.w * 0.5;
           b.py = targetCY - b.h * 0.5;
           const targetTilt = Math.max(-20, Math.min(20, b.dragVx * 0.015));
