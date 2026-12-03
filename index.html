@@ -47,8 +47,10 @@
 
   <!-- HOME -->
   <section class="home" id="home">
-    <div class="home-img">
-      <img src="imagens/perfil_feliz2.5.jpeg" alt="Gustavo Profile" />
+    <div class="home-img" id="profileEgg" role="button" tabindex="0" aria-label="Profile avatar">
+      <img id="profileAvatarImg" src="imagens/perfil_feliz2.5.jpeg" alt="Gustavo Profile" />
+      <div class="profile-cracks" id="profileCracks" aria-hidden="true"></div>
+      <div class="profile-penguin hidden" id="profilePenguin" aria-hidden="true"></div>
     </div>
 
     <div class="home-content">
@@ -218,12 +220,17 @@
       <div id="wiki-status-container" class="wiki-status"></div>
 
       <div class="wiki-media-wrapper">
+        <div class="gallery-counter wiki-counter" id="wiki-counter"></div>
+        <button class="wiki-zoom-btn" id="wiki-zoom-btn" type="button" aria-label="Fullscreen gallery">
+          <i class="fa-solid fa-expand"></i>
+        </button>
         <div id="wiki-media-display"></div>
         <div class="wiki-controls">
-          <button onclick="moveWikiSlide(-1)">&#10094;</button>
-          <button onclick="moveWikiSlide(1)">&#10095;</button>
+          <button type="button" onclick="moveWikiSlide(-1)" aria-label="Previous slide">&#10094;</button>
+          <button type="button" onclick="moveWikiSlide(1)" aria-label="Next slide">&#10095;</button>
         </div>
       </div>
+      <div class="gallery-thumbs" id="wiki-thumbs"></div>
 
       <div class="wiki-details">
         <h3 data-i18n="wiki.description">Description</h3>
@@ -231,6 +238,9 @@
 
         <h3 data-i18n="wiki.tech_stack">Tech Stack</h3>
         <ul id="wiki-techs" class="tech-list"></ul>
+
+        <h3 id="wiki-highlights-heading" data-i18n="wiki.highlights">Highlights</h3>
+        <ul id="wiki-highlights" class="wiki-highlights"></ul>
 
         <div id="wiki-links" class="wiki-links-row"></div>
       </div>
@@ -300,6 +310,9 @@
     <p data-i18n="footer.copy">Copyright &copy; 2026 Gustavo | Infrastructure & DevOps</p>
   </footer>
 
+  <!-- SCROLL RAIL (custom vertical section navigation) -->
+  <nav class="scroll-rail" id="scrollRail" aria-label="Section navigation"></nav>
+
   <!-- SCROLL TOP -->
   <a href="#home" class="scroll-top" id="scrollTopBtn">
     <i class="fa-solid fa-arrow-up"></i>
@@ -307,18 +320,21 @@
 
   <!-- LIGHTBOX -->
   <div id="lightbox" class="lightbox-overlay">
+    <div class="gallery-counter lightbox-counter" id="lightbox-counter"></div>
     <span class="close-lightbox" onclick="closeLightbox()">&times;</span>
     <div class="lightbox-content">
-      <button class="lb-prev" onclick="changeLightboxSlide(-1)">&#10094;</button>
+      <button class="lb-prev" type="button" onclick="changeLightboxSlide(-1)" aria-label="Previous media">&#10094;</button>
       <div id="lightbox-media-container"></div>
-      <button class="lb-next" onclick="changeLightboxSlide(1)">&#10095;</button>
+      <button class="lb-next" type="button" onclick="changeLightboxSlide(1)" aria-label="Next media">&#10095;</button>
     </div>
+    <div class="gallery-thumbs lightbox-thumbs" id="lightbox-thumbs"></div>
   </div>
 
   <!-- SCRIPTS -->
   <script src="https://unpkg.com/typed.js@2.1.0/dist/typed.umd.js"></script>
   <script src="js/data.js"></script>
   <script src="js/script.js"></script>
+  <script src="js/ambient-bg.js"></script>
   <script src="js/coffee-cursor.js"></script>
 </body>
 </html>

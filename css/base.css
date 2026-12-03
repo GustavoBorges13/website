@@ -55,7 +55,11 @@ span { color: var(--main-color); }
     body.has-coffee-cursor,
     body.has-coffee-cursor a,
     body.has-coffee-cursor button,
-    body.has-coffee-cursor [role="tab"] {
+    body.has-coffee-cursor [role="tab"],
+    body.has-coffee-cursor [role="button"],
+    body.has-coffee-cursor .wiki-media,
+    body.has-coffee-cursor .close-lightbox,
+    body.has-coffee-cursor #menu-icon {
         cursor: none !important;
     }
     body.has-coffee-cursor input,

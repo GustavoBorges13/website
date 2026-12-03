@@ -78,13 +78,101 @@ section {
 .home-content h1 { font-size: 5.6rem; font-weight: 700; line-height: 1.3; }
 .home-content h3 { font-size: 3.2rem; font-weight: 700; margin-bottom: 1rem; }
 .home-content p { font-size: 1.6rem; margin-bottom: 2rem; }
+.home-img {
+    position: relative;
+    border-radius: 50%;
+    cursor: pointer;
+    user-select: none;
+    flex-shrink: 0;
+}
 .home-img img {
+    display: block;
     width: clamp(180px, 20vw, 400px);
+    height: clamp(180px, 20vw, 400px);
+    object-fit: cover;
     border-radius: 50%;
     box-shadow: 0 0 25px var(--main-color);
-    transition: 0.4s ease;
+    transition: transform 0.35s ease, opacity 0.3s ease, filter 0.3s ease;
 }
-.home-img img:hover { transform: scale(1.02); }
+.home-img:hover img { transform: scale(1.02); }
+.home-img.egg-pop {
+    animation: eggPop 0.55s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.home-img.egg-shake {
+    animation: eggShake 0.42s ease-in-out;
+}
+.home-img.egg-shake-hard {
+    animation: eggShakeHard 0.5s ease-in-out;
+}
+.profile-cracks {
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    pointer-events: none;
+    overflow: hidden;
+}
+.profile-cracks svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+}
+.profile-penguin {
+    width: clamp(180px, 20vw, 400px);
+    height: clamp(180px, 20vw, 400px);
+    border-radius: 50%;
+    box-shadow: 0 0 28px var(--main-color);
+    overflow: hidden;
+    background: radial-gradient(circle at 50% 35%, #2b1a14 0%, #0f090b 85%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    animation: eggReveal 0.65s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.profile-penguin.hidden {
+    display: none;
+}
+.profile-penguin svg {
+    width: 90%;
+    height: 90%;
+}
+.egg-shard {
+    position: absolute;
+    width: 24px;
+    height: 24px;
+    background: linear-gradient(135deg, rgba(255,255,255,0.8), rgba(195,155,113,0.45));
+    clip-path: polygon(50% 0%, 100% 80%, 10% 100%);
+    pointer-events: none;
+    z-index: 20;
+    animation: shardFly 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+@keyframes eggPop {
+    0% { transform: scale(1) rotate(0deg); }
+    35% { transform: scale(1.09, 0.92) rotate(-6deg); }
+    70% { transform: scale(0.95, 1.06) rotate(4deg); }
+    100% { transform: scale(1) rotate(0deg); }
+}
+@keyframes eggShake {
+    0%, 100% { transform: translate(0, 0) rotate(0deg); }
+    20% { transform: translate(-6px, 2px) rotate(-3deg); }
+    45% { transform: translate(6px, -2px) rotate(3deg); }
+    70% { transform: translate(-4px, 1px) rotate(-2deg); }
+}
+@keyframes eggShakeHard {
+    0%, 100% { transform: translate(0, 0) rotate(0deg) scale(1); }
+    15% { transform: translate(-9px, -3px) rotate(-5deg) scale(1.03); }
+    35% { transform: translate(9px, 3px) rotate(5deg) scale(0.97); }
+    55% { transform: translate(-7px, 2px) rotate(-4deg) scale(1.02); }
+    75% { transform: translate(6px, -2px) rotate(3deg) scale(0.99); }
+}
+@keyframes eggReveal {
+    0% { transform: scale(0.4) rotate(-14deg); opacity: 0; }
+    65% { transform: scale(1.07) rotate(3deg); opacity: 1; }
+    100% { transform: scale(1) rotate(0deg); opacity: 1; }
+}
+@keyframes shardFly {
+    0% { transform: translate(0, 0) rotate(0deg) scale(1); opacity: 1; }
+    100% { transform: translate(var(--tx, 80px), var(--ty, -80px)) rotate(var(--rot, 240deg)) scale(0.2); opacity: 0; }
+}
 
 .social-icons a {
     display: inline-flex; justify-content: center; align-items: center;
@@ -407,6 +495,69 @@ section {
   border-radius: 1.6rem;
   border: 1px solid rgba(255,255,255,0.10);
   box-shadow: inset 0 0 0 1px rgba(0,0,0,0.35), 0 18px 40px rgba(0,0,0,0.55);
+  overflow: hidden;
+  margin-bottom: 0;
+}
+#wiki-media-display {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+#wiki-media-display img.wiki-media {
+  cursor: zoom-in;
+}
+.wiki-counter {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  z-index: 12;
+}
+.wiki-zoom-btn {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  z-index: 12;
+  width: 3.6rem;
+  height: 3.6rem;
+  border-radius: 10px;
+  background: rgba(15, 9, 11, 0.78);
+  border: 1px solid rgba(255,255,255,0.15);
+  color: #f4e6d6;
+  font-size: 1.5rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: 0.2s ease;
+  backdrop-filter: blur(6px);
+}
+.wiki-zoom-btn:hover {
+  background: var(--main-color);
+  border-color: var(--main-color);
+  color: #000;
+}
+.wiki-highlights {
+  list-style: none;
+  padding-left: 0;
+  margin: 0.8rem 0 0;
+  display: grid;
+  gap: 0.8rem;
+}
+.wiki-highlights li {
+  position: relative;
+  padding-left: 2.2rem;
+  font-size: 1.5rem;
+  line-height: 1.6;
+  color: rgba(255,255,255,0.85);
+}
+.wiki-highlights li::before {
+  content: "▸";
+  position: absolute;
+  left: 0.4rem;
+  color: var(--main-color);
+  font-weight: 700;
 }
 
 #wiki-section .wiki-controls button {
