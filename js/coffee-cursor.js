@@ -3,9 +3,12 @@
  * spill droplets on fast movement, squash-and-stretch, and rising steam.
  */
 (() => {
-  const isFinePointer = window.matchMedia && window.matchMedia("(pointer: fine)").matches;
+  const isTouchOnly =
+    window.matchMedia &&
+    window.matchMedia("(pointer: coarse)").matches &&
+    !window.matchMedia("(any-pointer: fine)").matches;
   const prefersReduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  if (!isFinePointer || prefersReduced) return;
+  if (isTouchOnly || prefersReduced) return;
 
   const canvas = document.createElement("canvas");
   canvas.id = "coffee-cursor-canvas";
