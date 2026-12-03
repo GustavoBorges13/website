@@ -11,14 +11,14 @@ window.projectsData = [
     titleKey: "projects.items.academic_bot.title",
     shortKey: "projects.items.academic_bot.short",
     tags: ["Python", "Docker", "RabbitMQ", "MongoDB", "FastAPI"],
-    thumb: "imagens/Projetos/academic_bot/architecture.svg",
+    thumb: "imagens/Projetos/academic_bot/architecture.png",
     wiki: {
       titleKey: "wiki.items.academic_bot.title",
       descKey: "wiki.items.academic_bot.desc",
       techsKey: "wiki.items.academic_bot.techs",
       highlightsKey: "wiki.items.academic_bot.highlights",
       images: [
-        "imagens/Projetos/academic_bot/architecture.svg"
+        "imagens/Projetos/academic_bot/architecture.png"
       ],
       links: [
         { textKey: "wiki.common.github", url: "https://github.com/GustavoBorges13/academic-bot" }
@@ -155,14 +155,14 @@ window.projectsData = [
     titleKey: "projects.items.vulkan_app.title",
     shortKey: "projects.items.vulkan_app.short",
     tags: ["Vulkan SDK", "Python", "Docker", "GLSL", "Graphics"],
-    thumb: "imagens/Projetos/vulkan_app/pipeline.svg",
+    thumb: "imagens/Projetos/vulkan_app/pipeline.png",
     wiki: {
       titleKey: "wiki.items.vulkan_app.title",
       descKey: "wiki.items.vulkan_app.desc",
       techsKey: "wiki.items.vulkan_app.techs",
       highlightsKey: "wiki.items.vulkan_app.highlights",
       images: [
-        "imagens/Projetos/vulkan_app/pipeline.svg"
+        "imagens/Projetos/vulkan_app/pipeline.png"
       ],
       links: [
         { textKey: "wiki.common.github", url: "https://github.com/GustavoBorges13/vulkanapp-graphics-api" }
