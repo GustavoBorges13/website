@@ -1287,7 +1287,7 @@ const ProfileEgg = (() => {
 
           if (outOfBounds) {
             proj.remove();
-            restoreAvatar(true);
+            setTimeout(() => restoreAvatar(true), 2000);
             return;
           }
           requestAnimationFrame(step);

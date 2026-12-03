@@ -2,7 +2,7 @@
  * Full-width looping conveyor belt above the footer with favorite tools
  * + highlighted white Coffee cup (HTTP 418).
  * - Non-overlapping randomized queue (exiting or thrown items respawn cleanly at left start)
- * - Grab & throw into the limbo with gravity
+ * - Click once to pop & drop, or grab/throw AND catch icons mid-air while falling!
  * - Click OR hold on the white Coffee cup triggers a circus iris-wipe vignette -> /418.html
  */
 (() => {
@@ -22,29 +22,38 @@
     { id: "cloud", label: "Cloudflare / Cloud", icon: "fa-solid fa-cloud" },
   ];
 
-  const BELT_SPEED = 48; // px/s left -> right
+  const BELT_SPEED = 48;
   let beltWidth = conveyor.clientWidth || window.innerWidth;
   const getMinGap = () => (window.innerWidth <= 640 ? 150 : 220);
 
   let transitioning = false;
 
+  const makeItemEl = (def, extraClass = "") => {
+    const el = document.createElement("div");
+    el.className = "conveyor-item" + (def.isCoffee ? " is-coffee" : "") + (extraClass ? ` ${extraClass}` : "");
+    el.title = def.label;
+    el.setAttribute("role", "button");
+    el.setAttribute("aria-label", def.label);
+    el.innerHTML = `<i class="${def.icon}"></i>${def.isCoffee ? '<span class="coffee-badge-tag">418</span>' : ""}`;
+    return el;
+  };
+
   const triggerCircusIris418 = (sourceRect) => {
     if (transitioning) return;
     transitioning = true;
     window.__coffeeDragging = false;
+    document.body.classList.remove("is-dragging-toy");
 
     const vw = window.innerWidth;
     const vh = window.innerHeight;
     const maxR = Math.hypot(vw * 0.5, vh * 0.5) + 30;
     const targetSize = 54;
 
-    // 1. Inverted circular black vignette overlay
     const iris = document.createElement("div");
     iris.className = "coffee-iris-overlay";
     iris.style.background = `radial-gradient(circle at 50% 50%, transparent ${maxR}px, #000 ${maxR + 2}px)`;
     document.body.appendChild(iris);
 
-    // 2. Clone the white coffee cup at its exact starting position and glide it to screen center
     const cup = makeItemEl(ITEMS_DEF.find((d) => d.isCoffee), "coffee-iris-spotlight");
     cup.style.width = `${sourceRect.width}px`;
     cup.style.height = `${sourceRect.height}px`;
@@ -59,7 +68,6 @@
       cup.style.transform = "scale(1.85)";
     });
 
-    // Phase A: close iris smoothly from maxR down to ~54px around centered coffee cup
     const closeDuration = 520;
     const startT = performance.now();
 
@@ -72,7 +80,6 @@
       if (p < 1) {
         requestAnimationFrame(animateClose);
       } else {
-        // Brief spotlight hold on the cup, then snap shut to 0px and navigate
         setTimeout(() => {
           const snapStart = performance.now();
           const snapDur = 190;
@@ -98,34 +105,21 @@
     requestAnimationFrame(animateClose);
   };
 
-  const makeItemEl = (def, extraClass = "") => {
-    const el = document.createElement("div");
-    el.className = "conveyor-item" + (def.isCoffee ? " is-coffee" : "") + (extraClass ? ` ${extraClass}` : "");
-    el.title = def.label;
-    el.setAttribute("role", "button");
-    el.setAttribute("aria-label", def.label);
-    el.innerHTML = `<i class="${def.icon}"></i>${def.isCoffee ? '<span class="coffee-badge-tag">418</span>' : ""}`;
-    return el;
-  };
-
-  // Shuffle initial order so belt starts varied
+  // Shuffle initial order
   const shuffled = [...ITEMS_DEF].sort(() => Math.random() - 0.5);
   const gap0 = getMinGap();
 
   const items = shuffled.map((def, i) => {
     const el = makeItemEl(def);
     track.appendChild(el);
-    // Start spaced cleanly from left edge and off-left queue
-    const x = -80 - i * (gap0 + Math.random() * 55);
     return {
       def,
       el,
-      x,
+      x: -80 - i * (gap0 + Math.random() * 55),
       onBelt: true,
     };
   });
 
-  // Pre-seed a few icons smoothly across the initial belt width without crowding
   const initialCount = Math.max(3, Math.min(6, Math.floor(beltWidth / gap0)));
   let seedX = 40 + Math.random() * 40;
   for (let i = 0; i < items.length; i++) {
@@ -133,7 +127,6 @@
       items[i].x = seedX;
       seedX += gap0 + Math.random() * 65;
     } else {
-      // Queue remaining items strictly behind the leftmost item
       const leftmost = Math.min(...items.slice(0, i).map((it) => it.x));
       items[i].x = Math.min(-80, leftmost - (gap0 + Math.random() * 75));
     }
@@ -164,41 +157,82 @@
   const enqueueAndSpawn = (exitedItem) => {
     exitedItem.onBelt = false;
     waitingQueue.push(exitedItem);
-    // Pick a random item from waitingQueue so order stays unpredictable & never overlaps
     const pickIdx = Math.floor(Math.random() * waitingQueue.length);
     const nextItem = waitingQueue.splice(pickIdx, 1)[0];
     placeAtBeltStart(nextItem);
   };
 
-  items.forEach((item) => {
-    item.el.addEventListener("pointerdown", (e) => {
-      if (!item.onBelt || transitioning) return;
-      e.preventDefault();
-      item.onBelt = false;
-      item.el.classList.add("is-held");
+  // Interactive air-physics controller for a detached conveyor item (can be caught mid-air!)
+  const launchInteractiveProjectile = (item, startEvent, initialRect) => {
+    const proj = makeItemEl(item.def, "conveyor-projectile");
+    proj.style.width = `${initialRect.width}px`;
+    proj.style.height = `${initialRect.height}px`;
+    document.body.appendChild(proj);
+
+    let px = initialRect.left;
+    let py = initialRect.top;
+    let rot = 0;
+    let fallRaf = 0;
+    let activeDrag = false;
+
+    const startFall = (vxInit, vyInit) => {
+      let vx = vxInit;
+      let vy = vyInit;
+      const spin = Math.max(-520, Math.min(520, vx * 0.4 + (Math.random() - 0.5) * 180));
+      let prev = performance.now();
+
+      const step = (now) => {
+        if (activeDrag || transitioning) return;
+        const dt = Math.min(0.032, (now - prev) / 1000);
+        prev = now;
+        vy += 1800 * dt;
+        px += vx * dt;
+        py += vy * dt;
+        rot += spin * dt;
+
+        proj.style.transform = `translate3d(${px}px, ${py}px, 0) rotate(${rot.toFixed(1)}deg)`;
+
+        const offScreen =
+          py > window.innerHeight + 90 ||
+          py < -520 ||
+          px < -140 ||
+          px > window.innerWidth + 140;
+
+        if (offScreen) {
+          proj.remove();
+          enqueueAndSpawn(item);
+          return;
+        }
+        fallRaf = requestAnimationFrame(step);
+      };
+      fallRaf = requestAnimationFrame(step);
+    };
+
+    const beginDrag = (evDown) => {
+      if (transitioning) return;
+      evDown.preventDefault();
+      evDown.stopPropagation();
+
+      cancelAnimationFrame(fallRaf);
+      activeDrag = true;
+      proj.classList.add("is-held-air");
       window.__coffeeDragging = true;
       document.body.classList.add("is-dragging-toy");
 
-      const rect = item.el.getBoundingClientRect();
-      const offsetX = e.clientX - rect.left;
-      const offsetY = e.clientY - rect.top;
+      const rect = proj.getBoundingClientRect();
+      const offsetX = evDown.clientX - px;
+      const offsetY = evDown.clientY - py;
 
-      const proj = makeItemEl(item.def, "conveyor-projectile");
-      proj.style.width = `${rect.width}px`;
-      proj.style.height = `${rect.height}px`;
-      proj.style.transform = `translate3d(${rect.left}px, ${rect.top}px, 0) scale(1.12)`;
-      document.body.appendChild(proj);
-
-      let px = rect.left;
-      let py = rect.top;
       let vx = 0;
       let vy = 0;
-      let lastX = e.clientX;
-      let lastY = e.clientY;
+      let lastX = evDown.clientX;
+      let lastY = evDown.clientY;
       let lastT = performance.now();
       let movedDist = 0;
       let finished = false;
       let holdTimer = null;
+
+      proj.style.transform = `translate3d(${px}px, ${py}px, 0) rotate(${rot.toFixed(1)}deg) scale(1.12)`;
 
       const cleanupListeners = () => {
         clearTimeout(holdTimer);
@@ -207,11 +241,13 @@
         window.removeEventListener("pointercancel", onUp);
         window.__coffeeDragging = false;
         document.body.classList.remove("is-dragging-toy");
+        proj.classList.remove("is-held-air");
       };
 
       const activateCoffee = () => {
         if (finished || transitioning) return;
         finished = true;
+        activeDrag = false;
         cleanupListeners();
         const curRect = proj.getBoundingClientRect();
         proj.remove();
@@ -219,7 +255,6 @@
         triggerCircusIris418(curRect);
       };
 
-      // Hold >= 420ms on the highlighted Coffee cup activates the circus iris even without releasing
       if (item.def.isCoffee) {
         holdTimer = setTimeout(() => {
           if (!finished && movedDist < 36) {
@@ -241,8 +276,8 @@
 
         px = ev.clientX - offsetX;
         py = ev.clientY - offsetY;
-        const tilt = Math.max(-24, Math.min(24, vx * 0.018));
-        proj.style.transform = `translate3d(${px}px, ${py}px, 0) rotate(${tilt.toFixed(1)}deg) scale(1.14)`;
+        rot = Math.max(-24, Math.min(24, vx * 0.018));
+        proj.style.transform = `translate3d(${px}px, ${py}px, 0) rotate(${rot.toFixed(1)}deg) scale(1.14)`;
 
         lastX = ev.clientX;
         lastY = ev.clientY;
@@ -252,57 +287,43 @@
       const onUp = () => {
         if (finished) return;
         finished = true;
+        activeDrag = false;
         cleanupListeners();
 
-        // Tap / click without throwing
+        // Single click/tap (< 14px drag)
         if (movedDist < 14) {
-          const curRect = proj.getBoundingClientRect();
-          proj.remove();
           if (item.def.isCoffee) {
+            const curRect = proj.getBoundingClientRect();
+            proj.remove();
             enqueueAndSpawn(item);
             triggerCircusIris418(curRect);
           } else {
-            enqueueAndSpawn(item);
+            // Pop upward slightly and fall with gravity (and can be caught mid-air!)
+            startFall((Math.random() - 0.5) * 90, -240);
           }
           return;
         }
 
-        // Thrown into the air/limbo with gravity; respawns cleanly at belt start once off-screen
-        let rot = 0;
-        const spin = Math.max(-520, Math.min(520, vx * 0.4 + (Math.random() - 0.5) * 180));
-        let prev = performance.now();
-        const startThrow = performance.now();
-
-        const fallStep = (now) => {
-          const dt = Math.min(0.032, (now - prev) / 1000);
-          prev = now;
-          vy += 1850 * dt;
-          px += vx * dt;
-          py += vy * dt;
-          rot += spin * dt;
-
-          proj.style.transform = `translate3d(${px}px, ${py}px, 0) rotate(${rot.toFixed(1)}deg)`;
-
-          const offScreen =
-            py > window.innerHeight + 90 ||
-            py < -180 ||
-            px < -120 ||
-            px > window.innerWidth + 120 ||
-            now - startThrow > 3000;
-
-          if (offScreen) {
-            proj.remove();
-            enqueueAndSpawn(item);
-            return;
-          }
-          requestAnimationFrame(fallStep);
-        };
-        requestAnimationFrame(fallStep);
+        startFall(vx, vy);
       };
 
       window.addEventListener("pointermove", onMove);
       window.addEventListener("pointerup", onUp);
       window.addEventListener("pointercancel", onUp);
+    };
+
+    // Allow grabbing this projectile again mid-air!
+    proj.addEventListener("pointerdown", beginDrag);
+    beginDrag(startEvent);
+  };
+
+  items.forEach((item) => {
+    item.el.addEventListener("pointerdown", (e) => {
+      if (!item.onBelt || transitioning) return;
+      item.onBelt = false;
+      item.el.classList.add("is-held");
+      const rect = item.el.getBoundingClientRect();
+      launchInteractiveProjectile(item, e, rect);
     });
   });
 
