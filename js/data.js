@@ -46,6 +46,7 @@ window.projectsData = [
       images: [
         "imagens/Projetos/penguin_counting/resultado_oxford_3.jpg",
         "imagens/Projetos/penguin_counting/resultado_oxford_2.jpg",
+        "imagens/Projetos/penguin_counting/slide_11_vgg16_multitask.jpg",
         "imagens/Projetos/penguin_counting/processo_IA_CNN.png",
         "imagens/Projetos/penguin_counting/pipeline_treino_SVM.png"
       ],
@@ -70,6 +71,23 @@ window.projectsData = [
       techsKey: "wiki.items.lstm_solar.techs",
       highlightsKey: "wiki.items.lstm_solar.highlights",
       images: [
+        "imagens/Projetos/lstm_solar/slide_01.jpg",
+        "imagens/Projetos/lstm_solar/slide_03.jpg",
+        "imagens/Projetos/lstm_solar/slide_04.jpg",
+        "imagens/Projetos/lstm_solar/slide_05.jpg",
+        "imagens/Projetos/lstm_solar/slide_06.jpg",
+        "imagens/Projetos/lstm_solar/slide_07.jpg",
+        "imagens/Projetos/lstm_solar/slide_08.jpg",
+        "imagens/Projetos/lstm_solar/slide_09.jpg",
+        "imagens/Projetos/lstm_solar/slide_10.jpg",
+        "imagens/Projetos/lstm_solar/slide_11.jpg",
+        "imagens/Projetos/lstm_solar/slide_12.jpg",
+        "imagens/Projetos/lstm_solar/slide_13.jpg",
+        "imagens/Projetos/lstm_solar/slide_14.jpg",
+        "imagens/Projetos/lstm_solar/slide_15.jpg",
+        "imagens/Projetos/lstm_solar/slide_16.jpg",
+        "imagens/Projetos/lstm_solar/slide_17.jpg",
+        "imagens/Projetos/lstm_solar/slide_18.jpg",
         "imagens/Projetos/lstm_solar/slide_15min.png",
         "imagens/Projetos/lstm_solar/slide_30min.png",
         "imagens/Projetos/lstm_solar/slide_1hora.png"
