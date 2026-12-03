@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#1e120e"/>
+      <stop offset="100%" stop-color="#0d090a"/>
+    </linearGradient>
+    <style>
+      .title { font: 700 26px 'Segoe UI', Arial, sans-serif; fill: #fff; }
+      .sub { font: 500 14px 'Segoe UI', Arial, sans-serif; fill: #C39B71; letter-spacing: 2px; }
+      .box { fill: #161616; stroke: #333; stroke-width: 2; rx: 12; }
+      .box-accent { fill: #1b1411; stroke: #C39B71; stroke-width: 2; rx: 12; }
+      .lbl { font: 700 15px 'Segoe UI', Arial, sans-serif; fill: #fff; text-anchor: middle; }
+      .cap { font: 400 12px 'Segoe UI', Arial, sans-serif; fill: #aaa; text-anchor: middle; }
+      .line { stroke: #C39B71; stroke-width: 2; stroke-dasharray: 5 4; fill: none; }
+      .pill { fill: #0f090b; stroke: #C39B71; stroke-width: 1.2; rx: 14; }
+      .pill-txt { font: 600 12px 'Segoe UI', Arial, sans-serif; fill: #C39B71; text-anchor: middle; }
+    </style>
+  </defs>
+  <rect width="800" height="500" fill="url(#bg)"/>
+  <text x="48" y="54" class="sub">EVENT-DRIVEN MICROSERVICES</text>
+  <text x="48" y="88" class="title">Academic Bot Architecture</text>
+
+  <!-- Lines -->
+  <path d="M190 190 L250 190" class="line"/>
+  <path d="M400 190 L460 190" class="line"/>
+  <path d="M535 235 L535 280 L330 280 L330 310" class="line"/>
+  <path d="M535 235 L535 280 L610 280 L610 310" class="line"/>
+
+  <!-- Nodes -->
+  <rect x="48" y="145" width="142" height="90" rx="12" class="box"/>
+  <text x="119" y="185" class="lbl">Telegram / Discord</text>
+  <text x="119" y="207" class="cap">Webhooks &amp; CLI</text>
+
+  <rect x="250" y="145" width="150" height="90" rx="12" class="box"/>
+  <text x="325" y="185" class="lbl">FastAPI Gateway</text>
+  <text x="325" y="207" class="cap">Rate Limit &amp; Auth</text>
+
+  <rect x="460" y="145" width="150" height="90" rx="12" class="box-accent"/>
+  <text x="535" y="185" class="lbl" fill="#C39B71">RabbitMQ</text>
+  <text x="535" y="207" class="cap">Async Task Queue</text>
+
+  <rect x="650" y="145" width="110" height="90" rx="12" class="box"/>
+  <text x="705" y="185" class="lbl">Notifier</text>
+  <text x="705" y="207" class="cap">Smart Alerts</text>
+
+  <rect x="240" y="310" width="180" height="86" rx="12" class="box"/>
+  <text x="330" y="348" class="lbl">Workers + MongoDB</text>
+  <text x="330" y="370" class="cap">CRUD &amp; Persistence</text>
+
+  <rect x="500" y="310" width="220" height="86" rx="12" class="box"/>
+  <text x="610" y="348" class="lbl">MinIO S3 + Grafana</text>
+  <text x="610" y="370" class="cap">Storage &amp; Prometheus Metrics</text>
+
+  <!-- Tech pills -->
+  <rect x="48" y="432" width="115" height="30" rx="14" class="pill"/>
+  <text x="105" y="451" class="pill-txt">Docker Compose</text>
+  <rect x="175" y="432" width="90" height="30" rx="14" class="pill"/>
+  <text x="220" y="451" class="pill-txt">Python 3.10+</text>
+  <rect x="277" y="432" width="95" height="30" rx="14" class="pill"/>
+  <text x="324" y="451" class="pill-txt">RabbitMQ</text>
+  <rect x="384" y="432" width="95" height="30" rx="14" class="pill"/>
+  <text x="431" y="451" class="pill-txt">MongoDB</text>
+  <rect x="491" y="432" width="120" height="30" rx="14" class="pill"/>
+  <text x="551" y="451" class="pill-txt">Cloudflare Tunnel</text>
+</svg>

@@ -109,10 +109,6 @@
         "title": "Minecraft Server + Admin Panel",
         "short": "Oracle Cloud server with an admin panel for operations, deployed on a Linux VM and accessed securely via a tunnel (Cloudflared), avoiding direct port exposure."
       },
-      "ihc": {
-        "title": "Musikcity Website Prototype (HCI)",
-        "short": "Academic HCI project focused on UI prototyping and usability (non-commercial)."
-      },
       "logicban": {
         "title": "LogicBan – Game",
         "short": "2D Java game with logic-based puzzles and level progression, developed as an academic project."
@@ -120,7 +116,30 @@
       "ti": {
         "title": "Java Report Automation Tool",
         "short": "Internal tool to generate technical reports (spreadsheet → Word/PDF), saving ~10 minutes per ticket."
+      },
+      "academic_bot": {
+        "title": "Academic Bot (Microservices)",
+        "short": "Event-driven academic assistant built with FastAPI, RabbitMQ, MongoDB, MinIO S3, Prometheus/Grafana, and Docker Compose for Telegram and Discord."
+      },
+      "awesome_ufcat": {
+        "title": "Awesome UFCAT + Privacy Redactor",
+        "short": "Open-source academic archive (11+ GitHub stars) paired with a 100% client-side PDF/image PII redaction tool hosted on GitHub Pages."
+      },
+      "lstm_solar": {
+        "title": "Solar Power Nowcasting (LSTM)",
+        "short": "Short-term solar generation forecasting using LSTM neural networks with an interactive Flask dashboard for real-time hyperparameter tuning."
+      },
+      "vulkan_app": {
+        "title": "VulkanApp 2D Rendering Engine",
+        "short": "Low-level 2D graphics rendering pipeline built with Python, LunarG Vulkan SDK, GLSL shaders, and containerized with Docker Compose."
       }
+    },
+    "filters": {
+      "featured": "Featured",
+      "cloud": "Cloud & DevOps",
+      "automation": "IoT & Automation",
+      "cs": "CS & AI",
+      "all": "All"
     }
   },
   "wiki": {
@@ -147,32 +166,131 @@
       "iot": {
         "title": "IoT Control Dashboard",
         "desc": "Remote control system for ESP devices focused on real-time interaction and observability. The dashboard enables quick commands, monitoring and an interface designed for operational feedback.",
-        "techs": ["ESP (C/C++)", "WebSockets", "JavaScript", "HTML/CSS", "IoT", "Monitoring UI"],
-        "highlights": ["Real-time commands via WebSockets", "Monitoring/control dashboard", "Focus on controlled environments and experimentation"]
+        "techs": [
+          "ESP (C/C++)",
+          "WebSockets",
+          "JavaScript",
+          "HTML/CSS",
+          "IoT",
+          "Monitoring UI"
+        ],
+        "highlights": [
+          "Real-time commands via WebSockets",
+          "Monitoring/control dashboard",
+          "Focus on controlled environments and experimentation"
+        ]
       },
       "mc": {
         "title": "Minecraft Server + Admin Panel",
         "desc": "Cloud setup with an admin panel to simplify server operations and file handling. The focus is availability and secure remote access via tunneling, avoiding direct port exposure.",
-        "techs": ["Oracle Cloud VM", "Linux", "Python", "Cloudflared", "Automation"],
-        "highlights": ["Always-on deployment on a cloud VM", "Admin panel simplifying operations", "Secure access via tunnel"]
-      },
-      "ihc": {
-        "title": "Musikcity Website Prototype (HCI)",
-        "desc": "Academic HCI project focused on interface design, layout and UX decisions. No affiliation with the company and no commercial use.",
-        "techs": ["HTML", "CSS", "JavaScript", "HCI"],
-        "highlights": ["UI/usability-focused prototype", "Academic context", "Clean structure and navigation"]
+        "techs": [
+          "Oracle Cloud VM",
+          "Linux",
+          "Python",
+          "Cloudflared",
+          "Automation"
+        ],
+        "highlights": [
+          "Always-on deployment on a cloud VM",
+          "Admin panel simplifying operations",
+          "Secure access via tunnel"
+        ]
       },
       "logicban": {
         "title": "LogicBan – Game",
         "desc": "2D Java game where progression depends on logic challenges and level design. Built to practice architecture, rendering and core game loop fundamentals.",
-        "techs": ["Java", "Graphics2D", "Game loop", "Level design"],
-        "highlights": ["Logic puzzles and progression", "Multiple levels and iteration", "Academic project + portfolio"]
+        "techs": [
+          "Java",
+          "Graphics2D",
+          "Game loop",
+          "Level design"
+        ],
+        "highlights": [
+          "Logic puzzles and progression",
+          "Multiple levels and iteration",
+          "Academic project + portfolio"
+        ]
       },
       "ti": {
         "title": "Java Report Automation Tool",
         "desc": "During my internship, I developed an internal Java tool to automate operational technical reports. It extracts data from spreadsheets and generates Word/PDF outputs, removing manual steps and improving team efficiency.",
-        "techs": ["Java", "Excel data extraction", "Word/PDF generation", "Desktop app"],
-        "highlights": ["~10 minutes saved per ticket", "Reduction of repetitive manual tasks", "More efficient operational workflow through automation"]
+        "techs": [
+          "Java",
+          "Excel data extraction",
+          "Word/PDF generation",
+          "Desktop app"
+        ],
+        "highlights": [
+          "~10 minutes saved per ticket",
+          "Reduction of repetitive manual tasks",
+          "More efficient operational workflow through automation"
+        ]
+      },
+      "academic_bot": {
+        "title": "Academic Bot (Microservices Architecture)",
+        "desc": "Scalable event-driven academic assistant built with decoupled microservices: a FastAPI gateway with rate limiting, RabbitMQ message queues, async worker and deadline-notifier services, MongoDB persistence, MinIO S3 storage, and Prometheus/Grafana observability.",
+        "techs": [
+          "Python 3.10+",
+          "Docker Compose",
+          "FastAPI",
+          "RabbitMQ",
+          "MongoDB",
+          "MinIO (S3)",
+          "Prometheus & Grafana"
+        ],
+        "highlights": [
+          "Decoupled event-driven microservices via RabbitMQ",
+          "Containerized stack with Docker Compose and observability",
+          "Multi-platform CLI bots for Telegram and Discord"
+        ]
+      },
+      "awesome_ufcat": {
+        "title": "Awesome UFCAT + Client-Side Exam Redactor",
+        "desc": "Collaborative open-source repository organizing Computer Science exams and study guides at UFCAT, complemented by a zero-upload browser tool that lets students redact personal information from exam scans locally before contributing.",
+        "techs": [
+          "HTML/CSS/JS",
+          "GitHub Pages",
+          "Client-Side Privacy",
+          "Open Source Governance"
+        ],
+        "highlights": [
+          "11+ stars and active student contributions",
+          "100% client-side PII redaction with zero server uploads",
+          "Automated PR review workflow with CodeRabbit"
+        ]
+      },
+      "lstm_solar": {
+        "title": "Solar Power Generation Nowcasting (LSTM)",
+        "desc": "Deep learning time-series pipeline predicting solar generation across 15m, 30m, and 1h horizons. Includes a modular ML engine separated from a Flask + TailwindCSS web UI with live epoch logs and RMSE/MAPE evaluation.",
+        "techs": [
+          "Python",
+          "LSTM / Deep Learning",
+          "Flask",
+          "TailwindCSS",
+          "Time Series Analysis"
+        ],
+        "highlights": [
+          "Multi-horizon forecasting (15 min, 30 min, 1 hour)",
+          "Interactive web UI with real-time training log streaming",
+          "Automated RMSE and MAPE metrics with night-time filtering"
+        ]
+      },
+      "vulkan_app": {
+        "title": "VulkanApp 2D Graphics Pipeline",
+        "desc": "Educational graphics engine demonstrating explicit GPU control using the LunarG Vulkan SDK and Python: instance/device selection, swapchain management, SPIR-V vertex/fragment shaders, and containerized reproducible execution via Docker.",
+        "techs": [
+          "Python",
+          "Vulkan SDK",
+          "GLSL / SPIR-V",
+          "GLFW",
+          "Docker",
+          "Docker Compose"
+        ],
+        "highlights": [
+          "Explicit Vulkan swapchain, framebuffers, and sync primitives",
+          "Reproducible SDK runtime packaged in Docker",
+          "Modular GPU resource and pipeline abstractions"
+        ]
       }
     }
   },

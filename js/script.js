@@ -182,14 +182,54 @@ const Projects = (() => {
     return out;
   };
 
+  let activeFilter = "featured";
+
+  const matchesFilter = (p, filter) => {
+    if (filter === "all") return true;
+    if (filter === "featured") return !!p.featured;
+    return p.category === filter;
+  };
+
+  const renderFilters = (dict) => {
+    const box = document.getElementById("projectsFilters");
+    if (!box) return;
+
+    const arr = window.projectsData || [];
+    const labels = getNested(dict, "projects.filters") || {};
+    const defs = [
+      { id: "featured", fallback: "Featured" },
+      { id: "cloud", fallback: "Cloud & DevOps" },
+      { id: "automation", fallback: "IoT & Automation" },
+      { id: "cs", fallback: "CS & AI" },
+      { id: "all", fallback: "All" },
+    ];
+
+    box.innerHTML = "";
+    defs.forEach((f) => {
+      const count = arr.filter((p) => matchesFilter(p, f.id)).length;
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "filter-btn" + (activeFilter === f.id ? " active" : "");
+      btn.setAttribute("role", "tab");
+      btn.setAttribute("aria-selected", activeFilter === f.id ? "true" : "false");
+      btn.textContent = `${labels[f.id] || f.fallback} (${count})`;
+      btn.addEventListener("click", () => {
+        activeFilter = f.id;
+        renderFilters(dict);
+        renderList(dict);
+      });
+      box.appendChild(btn);
+    });
+  };
+
   const renderList = (dict) => {
     const list = document.querySelector("#projects .projects-list");
     if (!list) return;
 
-    // limpa a lista (permite re-render ao trocar idioma)
+    // limpa a lista (permite re-render ao trocar idioma ou filtro)
     list.innerHTML = "";
 
-    const arr = window.projectsData || [];
+    const arr = (window.projectsData || []).filter((p) => matchesFilter(p, activeFilter));
     const viewLabel = getNested(dict, "projects.viewWiki") || getNested(dict, "projects.details_media") || "View Wiki";
 
     arr.forEach((p) => {
@@ -235,6 +275,7 @@ const Projects = (() => {
   const sync = (dict) => {
     buildProjectData(dict);
     seedExperienceGalleries();
+    renderFilters(dict);
     renderList(dict);
   };
 

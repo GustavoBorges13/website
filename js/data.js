@@ -5,31 +5,31 @@
 
 window.projectsData = [
   {
-    id: "iot-dashboard",
-    titleKey: "projects.items.iot.title",
-    shortKey: "projects.items.iot.short",
-    tags: ["C++", "WebSockets", "JavaScript", "ESP", "IoT"],
-    thumb: "imagens/Projetos/iot_project_1/img_1.png",
+    id: "academic-bot",
+    featured: true,
+    category: "cloud",
+    titleKey: "projects.items.academic_bot.title",
+    shortKey: "projects.items.academic_bot.short",
+    tags: ["Python", "Docker", "RabbitMQ", "MongoDB", "FastAPI"],
+    thumb: "imagens/Projetos/academic_bot/architecture.svg",
     wiki: {
-      titleKey: "wiki.items.iot.title",
-      descKey: "wiki.items.iot.desc",
-      techsKey: "wiki.items.iot.techs",
-      highlightsKey: "wiki.items.iot.highlights",
-      statusCheckUrl: "https://app.gustavos.cloud",
+      titleKey: "wiki.items.academic_bot.title",
+      descKey: "wiki.items.academic_bot.desc",
+      techsKey: "wiki.items.academic_bot.techs",
+      highlightsKey: "wiki.items.academic_bot.highlights",
       images: [
-        "imagens/Projetos/iot_project_1/video_1.gif",
-        "imagens/Projetos/iot_project_1/video_2.gif",
-        "imagens/Projetos/iot_project_1/img_1.png"
+        "imagens/Projetos/academic_bot/architecture.svg"
       ],
       links: [
-        { textKey: "wiki.common.github", url: "https://github.com/GustavoBorges13/iot_projeto_1" },
-        { textKey: "wiki.common.demo", url: "https://app.gustavos.cloud/" }
+        { textKey: "wiki.common.github", url: "https://github.com/GustavoBorges13/academic-bot" }
       ]
     }
   },
 
   {
     id: "minecraft_server",
+    featured: true,
+    category: "cloud",
     titleKey: "projects.items.mc.title",
     shortKey: "projects.items.mc.short",
     tags: ["Python", "Oracle Cloud", "Linux", "Cloudflared"],
@@ -51,29 +51,129 @@ window.projectsData = [
   },
 
   {
-    id: "ihc_boostrap",
-    titleKey: "projects.items.ihc.title",
-    shortKey: "projects.items.ihc.short",
-    tags: ["HTML", "CSS", "JavaScript", "HCI"],
-    thumb: "imagens/Projetos/ihc_boostrap/thumb.png",
+    id: "iot-dashboard",
+    featured: true,
+    category: "automation",
+    titleKey: "projects.items.iot.title",
+    shortKey: "projects.items.iot.short",
+    tags: ["C++", "WebSockets", "JavaScript", "ESP", "IoT"],
+    thumb: "imagens/Projetos/iot_project_1/img_1.png",
     wiki: {
-      titleKey: "wiki.items.ihc.title",
-      descKey: "wiki.items.ihc.desc",
-      techsKey: "wiki.items.ihc.techs",
-      highlightsKey: "wiki.items.ihc.highlights",
+      titleKey: "wiki.items.iot.title",
+      descKey: "wiki.items.iot.desc",
+      techsKey: "wiki.items.iot.techs",
+      highlightsKey: "wiki.items.iot.highlights",
       images: [
-        "imagens/Projetos/ihc_boostrap/thumb.png"
+        "imagens/Projetos/iot_project_1/video_1.gif",
+        "imagens/Projetos/iot_project_1/video_2.gif",
+        "imagens/Projetos/iot_project_1/img_1.png"
       ],
       links: [
-        { textKey: "wiki.common.github", url: "https://github.com/GustavoBorges13/Projeto-ihc-boostrap-" },
-        { textKey: "wiki.common.preview", url: "https://gustavoborges13.github.io/Projeto-ihc-boostrap-/" }
+        { textKey: "wiki.common.github", url: "https://github.com/GustavoBorges13/iot_projeto_1" }
+      ]
+    }
+  },
+
+  {
+    id: "ti_automation",
+    featured: true,
+    category: "automation",
+    titleKey: "projects.items.ti.title",
+    shortKey: "projects.items.ti.short",
+    tags: ["Java", "Automation", "Word/PDF", "Excel"],
+    thumb: "imagens/hpe_ti/img_1.png",
+    wiki: {
+      titleKey: "wiki.items.ti.title",
+      descKey: "wiki.items.ti.desc",
+      techsKey: "wiki.items.ti.techs",
+      highlightsKey: "wiki.items.ti.highlights",
+      images: [
+        "imagens/hpe_ti/img_1.png",
+        "imagens/hpe_ti/img_2.png",
+        "imagens/hpe_ti/img_3.png",
+        "imagens/hpe_ti/img_4.png"
       ],
-      statusCheckUrl: "https://gustavoborges13.github.io/Projeto-ihc-boostrap-/"
+      links: [
+        { textKey: "wiki.common.github", url: "https://github.com/GustavoBorges13/Conversor_XLSX-PDF" },
+        { textKey: "wiki.common.report", url: "arquivos/hpe_ti/relatorio_projeto.pdf", download: true }
+      ]
+    }
+  },
+
+  {
+    id: "awesome-ufcat",
+    featured: false,
+    category: "cs",
+    titleKey: "projects.items.awesome_ufcat.title",
+    shortKey: "projects.items.awesome_ufcat.short",
+    tags: ["Open Source", "GitHub Pages", "Privacy Tool", "Community"],
+    thumb: "imagens/Projetos/awesome_ufcat/ufcat_logo.png",
+    wiki: {
+      titleKey: "wiki.items.awesome_ufcat.title",
+      descKey: "wiki.items.awesome_ufcat.desc",
+      techsKey: "wiki.items.awesome_ufcat.techs",
+      highlightsKey: "wiki.items.awesome_ufcat.highlights",
+      images: [
+        "imagens/Projetos/awesome_ufcat/ufcat_logo.png"
+      ],
+      links: [
+        { textKey: "wiki.common.github", url: "https://github.com/GustavoBorges13/awesome-ufcat" },
+        { textKey: "wiki.common.preview", url: "https://gustavoborges13.github.io/awesome-ufcat/" }
+      ],
+      statusCheckUrl: "https://gustavoborges13.github.io/awesome-ufcat/"
+    }
+  },
+
+  {
+    id: "lstm-nowcasting-solar",
+    featured: false,
+    category: "cs",
+    titleKey: "projects.items.lstm_solar.title",
+    shortKey: "projects.items.lstm_solar.short",
+    tags: ["Python", "LSTM", "TensorFlow", "Flask", "Time Series"],
+    thumb: "imagens/Projetos/lstm_solar/slide_15min.png",
+    wiki: {
+      titleKey: "wiki.items.lstm_solar.title",
+      descKey: "wiki.items.lstm_solar.desc",
+      techsKey: "wiki.items.lstm_solar.techs",
+      highlightsKey: "wiki.items.lstm_solar.highlights",
+      images: [
+        "imagens/Projetos/lstm_solar/slide_15min.png",
+        "imagens/Projetos/lstm_solar/slide_30min.png",
+        "imagens/Projetos/lstm_solar/slide_1hora.png"
+      ],
+      links: [
+        { textKey: "wiki.common.github", url: "https://github.com/GustavoBorges13/lstm-nowcasting-solar" }
+      ]
+    }
+  },
+
+  {
+    id: "vulkanapp-graphics-api",
+    featured: false,
+    category: "cs",
+    titleKey: "projects.items.vulkan_app.title",
+    shortKey: "projects.items.vulkan_app.short",
+    tags: ["Vulkan SDK", "Python", "Docker", "GLSL", "Graphics"],
+    thumb: "imagens/Projetos/vulkan_app/pipeline.svg",
+    wiki: {
+      titleKey: "wiki.items.vulkan_app.title",
+      descKey: "wiki.items.vulkan_app.desc",
+      techsKey: "wiki.items.vulkan_app.techs",
+      highlightsKey: "wiki.items.vulkan_app.highlights",
+      images: [
+        "imagens/Projetos/vulkan_app/pipeline.svg"
+      ],
+      links: [
+        { textKey: "wiki.common.github", url: "https://github.com/GustavoBorges13/vulkanapp-graphics-api" }
+      ]
     }
   },
 
   {
     id: "logicban",
+    featured: false,
+    category: "cs",
     titleKey: "projects.items.logicban.title",
     shortKey: "projects.items.logicban.short",
     tags: ["Java", "Game Dev", "Graphics2D", "Puzzle"],
@@ -93,30 +193,6 @@ window.projectsData = [
       links: [
         { textKey: "wiki.common.github", url: "https://github.com/GustavoBorges13/LogicBan" },
         { textKey: "wiki.common.release", url: "https://github.com/GustavoBorges13/LogicBan/releases/tag/v2.2.1" }
-      ]
-    }
-  },
-
-  {
-    id: "ti_automation",
-    titleKey: "projects.items.ti.title",
-    shortKey: "projects.items.ti.short",
-    tags: ["Java", "Automation", "Word/PDF", "Excel"],
-    thumb: "imagens/hpe_ti/img_1.png",
-    wiki: {
-      titleKey: "wiki.items.ti.title",
-      descKey: "wiki.items.ti.desc",
-      techsKey: "wiki.items.ti.techs",
-      highlightsKey: "wiki.items.ti.highlights",
-      images: [
-        "imagens/hpe_ti/img_1.png",
-        "imagens/hpe_ti/img_2.png",
-        "imagens/hpe_ti/img_3.png",
-        "imagens/hpe_ti/img_4.png"
-      ],
-      links: [
-        { textKey: "wiki.common.github", url: "https://github.com/GustavoBorges13/Conversor_XLSX-PDF" },
-        { textKey: "wiki.common.report", url: "arquivos/hpe_ti/relatorio_projeto.pdf", download: true }
       ]
     }
   }

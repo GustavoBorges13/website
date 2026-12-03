@@ -146,6 +146,36 @@ section {
 
 /* PROJECTS LIST */
 .projects { background: var(--bg-color); }
+.projects-filters {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 1rem;
+    max-width: 1000px;
+    margin: 0 auto 3.5rem;
+}
+.filter-btn {
+    padding: 0.85rem 1.8rem;
+    border-radius: 999px;
+    background: var(--second-bg-color);
+    border: 1px solid #333;
+    color: #ccc;
+    font-size: 1.4rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: 0.25s ease;
+}
+.filter-btn:hover {
+    border-color: var(--main-color);
+    color: #fff;
+}
+.filter-btn.active {
+    background: var(--main-color);
+    border-color: var(--main-color);
+    color: #000;
+    font-weight: 700;
+    box-shadow: 0 0 14px rgba(195, 155, 113, 0.35);
+}
 .projects-list {
     display: flex; flex-direction: column; gap: 4rem;
     max-width: 1000px; margin: 0 auto;

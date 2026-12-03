@@ -14,10 +14,10 @@
     "h1": "Olá, eu sou o <span>Gustavo</span>",
     "role_prefix": "Eu sou",
     "typing": [
-    "Infraestrutura de TI & Operações",
-    "Graduando em Ciência da Computação",
-    "Cloud & Automação",
-    "DevOps (Especialização)"
+      "Infraestrutura de TI & Operações",
+      "Graduando em Ciência da Computação",
+      "Cloud & Automação",
+      "DevOps (Especialização)"
     ],
     "p1": "Acadêmico de Ciência da Computação (UFCAT) com 2 anos de experiência em ambiente corporativo de TI, atuando diretamente em infraestrutura e suporte em produção. Experiência prática com Linux, Active Directory, redes e VPNs, além de rotinas de datacenter voltadas à disponibilidade e continuidade de serviços. Foco constante em automação operacional e evolução para Cloud, DevOps e DevSecOps.",
     "hl1": "Infraestrutura & suporte em ambiente produtivo (Linux/Windows)",
@@ -29,17 +29,14 @@
   "about": {
     "h2": "Sobre <span>Mim</span>",
     "p1": "Sou acadêmico de Ciência da Computação e técnico em Automação Industrial, com experiência prática em ambientes corporativos de TI. Tenho forte perfil analítico e sou orientado à resolução de problemas, atuando com infraestrutura, administração de sistemas e automação de processos em ambientes produtivos.",
-
     "card1": {
       "title": "Perfil",
       "desc": "Base sólida em Linux e administração de sistemas, com mentalidade operacional focada em troubleshooting, continuidade de serviços e melhoria contínua em ambientes corporativos."
     },
-
     "card2": {
       "title": "Diferencial",
       "desc": "Comunicação clara e documentação estruturada (KBs, runbooks e padrões operacionais). Transformo conhecimento técnico em processos replicáveis e soluções automatizadas."
     },
-
     "card3": {
       "title": "Objetivo",
       "desc": "Busco oportunidade como Infraestrutura/Cloud Júnior com evolução estruturada para DevOps e DevSecOps, aplicando automação, integração contínua, observabilidade e práticas de segurança desde o desenvolvimento até a operação."
@@ -112,10 +109,6 @@
         "title": "Servidor Minecraft + Painel Admin",
         "short": "Servidor em Oracle Cloud com painel admin para operações, deploy em VM Linux e acesso remoto seguro via túnel (Cloudflared), evitando exposição direta de portas."
       },
-      "ihc": {
-        "title": "Protótipo Website Musikcity (IHC)",
-        "short": "Projeto acadêmico de IHC focado em prototipação de interface e usabilidade (sem uso comercial)."
-      },
       "logicban": {
         "title": "LogicBan – Jogo",
         "short": "Jogo 2D em Java com puzzles de lógica e progressão por fases, desenvolvido como projeto acadêmico."
@@ -123,7 +116,30 @@
       "ti": {
         "title": "Ferramenta Java de Automação de Relatórios",
         "short": "Ferramenta interna para gerar relatórios técnicos (planilha → Word/PDF), economizando ~10 min por ticket."
+      },
+      "academic_bot": {
+        "title": "Academic Bot (Microsserviços)",
+        "short": "Assistente acadêmico orientado a eventos com FastAPI, RabbitMQ, MongoDB, MinIO S3, Prometheus/Grafana e Docker Compose para Telegram e Discord."
+      },
+      "awesome_ufcat": {
+        "title": "Awesome UFCAT + Editor de Privacidade",
+        "short": "Repositório colaborativo open-source (11+ estrelas) com ferramenta web 100% client-side para ocultar dados pessoais em provas antes de enviar."
+      },
+      "lstm_solar": {
+        "title": "Predição Solar com LSTM (Nowcasting)",
+        "short": "Previsão de geração solar em curto prazo usando redes LSTM com painel interativo em Flask para ajuste de hiperparâmetros e métricas em tempo real."
+      },
+      "vulkan_app": {
+        "title": "VulkanApp Engine Gráfica 2D",
+        "short": "Pipeline gráfico 2D de baixo nível com Python, LunarG Vulkan SDK, shaders GLSL e ambiente reprodutível em Docker Compose."
       }
+    },
+    "filters": {
+      "featured": "Destaques",
+      "cloud": "Cloud & DevOps",
+      "automation": "IoT & Automação",
+      "cs": "CC & IA",
+      "all": "Todos"
     }
   },
   "wiki": {
@@ -147,32 +163,131 @@
       "iot": {
         "title": "Dashboard de Controle IoT",
         "desc": "Sistema de controle remoto para dispositivos ESP, focado em interação em tempo real e observabilidade. O dashboard permite comandos rápidos, monitoramento e uma interface feita para feedback operacional.",
-        "techs": ["ESP (C/C++)", "WebSockets", "JavaScript", "HTML/CSS", "IoT", "UI de Monitoramento"],
-        "highlights": ["Comandos em tempo real via WebSockets", "Dashboard para monitoramento/controle", "Foco em ambientes controlados e experimentação"]
+        "techs": [
+          "ESP (C/C++)",
+          "WebSockets",
+          "JavaScript",
+          "HTML/CSS",
+          "IoT",
+          "UI de Monitoramento"
+        ],
+        "highlights": [
+          "Comandos em tempo real via WebSockets",
+          "Dashboard para monitoramento/controle",
+          "Foco em ambientes controlados e experimentação"
+        ]
       },
       "mc": {
         "title": "Servidor Minecraft + Painel Admin",
         "desc": "Setup cloud com um painel admin para facilitar operações do servidor e manipulação de arquivos. O foco é disponibilidade e acesso remoto seguro via túnel, evitando exposição direta de portas.",
-        "techs": ["Oracle Cloud VM", "Linux", "Python", "Cloudflared", "Automação"],
-        "highlights": ["Deploy sempre online em VM cloud", "Painel admin simplificando operações", "Acesso seguro via tunnel"]
-      },
-      "ihc": {
-        "title": "Protótipo Website Musikcity (IHC)",
-        "desc": "Projeto acadêmico de IHC focado em design de interface, layout e decisões de experiência do usuário. Sem vínculo com a empresa e sem uso comercial.",
-        "techs": ["HTML", "CSS", "JavaScript", "IHC"],
-        "highlights": ["Protótipo focado em UI/usabilidade", "Contexto acadêmico", "Estrutura e navegação limpas"]
+        "techs": [
+          "Oracle Cloud VM",
+          "Linux",
+          "Python",
+          "Cloudflared",
+          "Automação"
+        ],
+        "highlights": [
+          "Deploy sempre online em VM cloud",
+          "Painel admin simplificando operações",
+          "Acesso seguro via tunnel"
+        ]
       },
       "logicban": {
         "title": "LogicBan – Jogo",
         "desc": "Jogo 2D em Java onde a progressão depende de desafios lógicos e design de fases. Feito para praticar arquitetura, renderização e fundamentos de game loop.",
-        "techs": ["Java", "Graphics2D", "Game loop", "Design de fases"],
-        "highlights": ["Puzzles de lógica e progressão", "Múltiplas fases e iteração", "Projeto acadêmico + portfólio"]
+        "techs": [
+          "Java",
+          "Graphics2D",
+          "Game loop",
+          "Design de fases"
+        ],
+        "highlights": [
+          "Puzzles de lógica e progressão",
+          "Múltiplas fases e iteração",
+          "Projeto acadêmico + portfólio"
+        ]
       },
       "ti": {
         "title": "Ferramenta Java de Automação de Relatórios",
         "desc": "Durante o estágio, desenvolvi uma ferramenta interna em Java para automatizar relatórios técnicos operacionais. Ela integra dados de planilhas e gera saídas em Word/PDF, eliminando passos manuais e melhorando a eficiência do time.",
-        "techs": ["Java", "Extração de dados de Excel", "Geração Word/PDF", "App desktop"],
-        "highlights": ["~10 min economizados por ticket", "Redução de tarefas manuais recorrentes", "Fluxo operacional mais eficiente com automação"]
+        "techs": [
+          "Java",
+          "Extração de dados de Excel",
+          "Geração Word/PDF",
+          "App desktop"
+        ],
+        "highlights": [
+          "~10 min economizados por ticket",
+          "Redução de tarefas manuais recorrentes",
+          "Fluxo operacional mais eficiente com automação"
+        ]
+      },
+      "academic_bot": {
+        "title": "Academic Bot (Arquitetura de Microsserviços)",
+        "desc": "Assistente acadêmico escalável baseado em eventos com serviços desacoplados: gateway FastAPI com rate limiting, filas no RabbitMQ, workers assíncronos e notificador de prazos, persistência em MongoDB, armazenamento S3 com MinIO e observabilidade via Prometheus e Grafana.",
+        "techs": [
+          "Python 3.10+",
+          "Docker Compose",
+          "FastAPI",
+          "RabbitMQ",
+          "MongoDB",
+          "MinIO (S3)",
+          "Prometheus & Grafana"
+        ],
+        "highlights": [
+          "Arquitetura de microsserviços orientada a eventos com RabbitMQ",
+          "Stack containerizada com observabilidade integrada",
+          "Interfaces de bot para Telegram e Discord"
+        ]
+      },
+      "awesome_ufcat": {
+        "title": "Awesome UFCAT + Ocultador de Dados em Provas",
+        "desc": "Repositório colaborativo organizando provas e materiais de Ciência da Computação na UFCAT, acompanhado de uma ferramenta web que roda 100% no navegador para riscar nome e matrícula sem enviar nenhum arquivo para servidores.",
+        "techs": [
+          "HTML/CSS/JS",
+          "GitHub Pages",
+          "Privacidade Client-Side",
+          "Open Source"
+        ],
+        "highlights": [
+          "11+ estrelas e uso ativo pela comunidade acadêmica",
+          "Anonimização local no navegador sem upload de dados",
+          "Revisão automatizada de PRs configurada no repositório"
+        ]
+      },
+      "lstm_solar": {
+        "title": "Predição de Geração Solar com LSTM",
+        "desc": "Pipeline de séries temporais com redes LSTM prevendo geração solar em horizontes de 15 min, 30 min e 1 hora. Separa o motor de ML de uma interface web Flask + TailwindCSS com terminal ao vivo de épocas e métricas RMSE/MAPE.",
+        "techs": [
+          "Python",
+          "LSTM / Deep Learning",
+          "Flask",
+          "TailwindCSS",
+          "Séries Temporais"
+        ],
+        "highlights": [
+          "Comparação em múltiplos horizontes (15 min, 30 min, 1h)",
+          "Painel web com acompanhamento de treino em tempo real",
+          "Cálculo automático de RMSE e MAPE com filtro noturno"
+        ]
+      },
+      "vulkan_app": {
+        "title": "VulkanApp Pipeline Gráfico 2D",
+        "desc": "Projeto de Computação Gráfica demonstrando controle explícito de GPU com LunarG Vulkan SDK e Python: seleção de dispositivo, swapchain, framebuffers, shaders SPIR-V e execução isolada com Docker.",
+        "techs": [
+          "Python",
+          "Vulkan SDK",
+          "GLSL / SPIR-V",
+          "GLFW",
+          "Docker",
+          "Docker Compose"
+        ],
+        "highlights": [
+          "Pipeline Vulkan explícito com swapchain e sincronização",
+          "Ambiente containerizado com Dockerfile e Compose",
+          "Abstração modular de memória e comandos de GPU"
+        ]
       }
     }
   },
@@ -189,6 +304,6 @@
     }
   },
   "footer": {
-  "copy": "Copyright © 2026 Gustavo | Infraestrutura & DevOps"
+    "copy": "Copyright © 2026 Gustavo | Infraestrutura & DevOps"
   }
 }
