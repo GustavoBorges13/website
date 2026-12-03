@@ -44,6 +44,16 @@
   const getScrollX = () => window.scrollX || document.documentElement.scrollLeft || 0;
   const getScrollY = () => window.scrollY || document.documentElement.scrollTop || 0;
   const getDocRect = () => window.__messageBasket?.getDocRect?.() || null;
+  const headerEl = document.querySelector("header");
+  // The fixed header is the top of the interactive playfield: a body may not
+  // fly or be dragged above its lower edge.
+  const getHeaderDocBottom = () => {
+    const sy = getScrollY();
+    if (!headerEl) return sy;
+    const r = headerEl.getBoundingClientRect();
+    if (r.height <= 0) return sy;
+    return sy + r.bottom;
+  };
   const getFloorDocY = () => {
     const sy = getScrollY();
     if (!footerEl) return sy + window.innerHeight - 3;
@@ -677,11 +687,21 @@
     if (cx >= leftLine && cx <= rightLine && prevInWidth && prevCY > topLine) {
       const baseLow = bottomLine - r - pad;
       const baseHigh = bottomWall;
-      if (
+      const inBaseZone =
         (prevCY >= bottomLine && cy < bottomLine) ||
         (prevCY <= bottomLine && cy > bottomLine) ||
-        (cy > baseLow && cy < baseHigh)
-      ) {
+        (cy > baseLow && cy < baseHigh);
+      // A body under the basket near a bottom corner slides around the rounded
+      // corner instead of staying pinned to the base. Keep it below the base
+      // while its center is still within the basket width, push it out to the
+      // side wall, and only then let it rise. Without this the block ran along
+      // the bottom, reached the corner and hit an invisible wall.
+      const nearLeftCorner = cx <= leftLine + r + pad;
+      const nearRightCorner = cx >= rightLine - r - pad;
+      if (inBaseZone && (nearLeftCorner || nearRightCorner)) {
+        cx = nearLeftCorner ? leftWall : rightWall;
+        cy = baseHigh;
+      } else if (inBaseZone) {
         cy = resolveSide(prevCY, bottomLine, baseLow, baseHigh, baseHigh);
       }
     }
@@ -947,6 +967,65 @@
     beginDrag(startEvent);
   };
 
+  // A belt item that is hit by a flying/held body stops following the belt and
+  // becomes a normal free projectile. The belt immediately queues a fresh item
+  // to replace it, so the conveyor never runs dry.
+  const detachBeltItem = (item, cx, cy, vx, vy, spin = 0) => {
+    if (!item || !item.onBelt) return null;
+    item.onBelt = false;
+    item.el.classList.add("is-held");
+    const w = item.el.offsetWidth || 48;
+    const h = item.el.offsetHeight || 48;
+    const proj = makeItemEl(item.def, "conveyor-projectile");
+    proj.style.width = `${w}px`;
+    proj.style.height = `${h}px`;
+    document.body.appendChild(proj);
+
+    const b = {
+      uid: nextBlockUid++,
+      item,
+      isExternal: false,
+      holdScale: 1.12,
+      onRemove: null,
+      el: proj,
+      w,
+      h,
+      radius: BLOCK_RADIUS,
+      px: cx - w * 0.5,
+      py: cy - h * 0.5,
+      relX: 0,
+      relY: 0,
+      vx,
+      vy,
+      rot: 0,
+      spin,
+      mode: "air",
+      inBasketZone: false,
+      isMagnetLagging: false,
+      dragBaseRot: 0,
+      dragTilt: 0,
+      dragRawCX: cx,
+      dragRawCY: cy,
+      dragVx: 0,
+      dragVy: 0,
+      lastTouchedAt: performance.now(),
+      maxDepth: 0,
+      throwPower: Math.hypot(vx, vy),
+      preferredVx: vx,
+      poppedAtSurface: false,
+      ejectedOut: false,
+      noReenterUntil: 0,
+      seed: Math.random() * Math.PI * 2,
+      fadingOut: false,
+      fadeAlpha: 1,
+    };
+    activeBlocks.push(b);
+    attachDragBehavior(b);
+    spawnBeltReplacement();
+    applyBodyTransform(b);
+    return b;
+  };
+
   // Expose adoption bridge so Profile Mascot balls from script.js seamlessly enter the basket!
   window.__messageBasketPhysics = {
     adoptExternal: ({ el, vx, vy, rot, spin, size = 80, onRemove, mode = "basket" }) => {
@@ -1140,6 +1219,57 @@
       const bScale = phys.buoyancyScale;
       const bounceVal = phys.bounceScale;
 
+      // Belt items are DOM nodes, not active bodies, until something hits
+      // them. Read the belt origin once per frame and sweep the incoming body
+      // against every item so a fast drag cannot skip over them either.
+      const beltRectNow = track.getBoundingClientRect();
+      const beltLeftDoc = beltRectNow.left + getScrollX();
+      const beltTopDoc = beltRectNow.top + getScrollY() + 8;
+      const beltTargets = items.filter((it) => it.onBelt);
+      const collideBeltAt = (cx, cy, r, vx, vy, prevCX = cx, prevCY = cy) => {
+        for (const it of beltTargets) {
+          if (!it.onBelt) continue;
+          const iw = it.def.isCoffee ? 54 : 48;
+          const icx = beltLeftDoc + it.x + iw * 0.5;
+          const icy = beltTopDoc + 24;
+          const minD = r + BLOCK_RADIUS;
+          let bx = cx;
+          let by = cy;
+          let best = Math.hypot(icx - cx, icy - cy);
+          const segX = cx - prevCX;
+          const segY = cy - prevCY;
+          const seg2 = segX * segX + segY * segY;
+          if (seg2 > 0.0001) {
+            const t = clamp(
+              ((icx - prevCX) * segX + (icy - prevCY) * segY) / seg2,
+              0,
+              1
+            );
+            const qx = prevCX + segX * t;
+            const qy = prevCY + segY * t;
+            const qd = Math.hypot(icx - qx, icy - qy);
+            if (qd < best) {
+              best = qd;
+              bx = qx;
+              by = qy;
+            }
+          }
+          if (best >= minD) continue;
+          let nx = best > 0.001 ? (icx - bx) / best : 0;
+          let ny = best > 0.001 ? (icy - by) / best : -1;
+          const speed = Math.min(760, Math.hypot(vx, vy));
+          const kick = Math.max(90, speed * 0.5);
+          detachBeltItem(
+            it,
+            icx,
+            icy,
+            vx * 0.75 + nx * kick,
+            vy * 0.75 + ny * kick,
+            vx * 0.12 + (Math.random() - 0.5) * 160
+          );
+        }
+      };
+
       // 2. Update dragged blocks (magnetic corner glide), air projectiles & basket blocks
       for (let i = activeBlocks.length - 1; i >= 0; i--) {
         const b = activeBlocks[i];
@@ -1171,6 +1301,10 @@
         if (b.mode === "drag") {
           const curCX = b.px + b.w * 0.5;
           const curCY = b.py + b.h * 0.5;
+          // Remember where the kinematic body was before this frame so the
+          // collision pass can sweep its whole path, not just its endpoint.
+          b.dragPrevCX = curCX;
+          b.dragPrevCY = curCY;
           const prevRawCX = b.dragLastRawCX != null ? b.dragLastRawCX : b.dragRawCX;
           const prevRawCY = b.dragLastRawCY != null ? b.dragLastRawCY : b.dragRawCY;
 
@@ -1260,10 +1394,12 @@
           targetCX = curCX + stepX;
           targetCY = curCY + stepY;
 
-          // Screen side walls and footer floor also apply while dragging.
+          // Screen side walls and footer floor also apply while dragging, and
+          // the fixed header is the top boundary of the playfield.
           const sx = getScrollX();
           targetCX = clamp(targetCX, sx + b.w * 0.5 + 2, sx + window.innerWidth - b.w * 0.5 - 2);
           targetCY = Math.min(targetCY, getFloorDocY() - b.h * 0.5);
+          targetCY = Math.max(targetCY, getHeaderDocBottom() + b.h * 0.5);
 
           // Constrain the *body's* final position too, from its own previous
           // position. The magnetic trail can otherwise leave the body a few
@@ -1319,6 +1455,8 @@
         if (b.mode === "air") {
           const prevCX = b.px + b.w * 0.5;
           const prevCY = b.py + b.h * 0.5;
+          b.movePrevCX = prevCX;
+          b.movePrevCY = prevCY;
 
           b.vy += 1750 * gScale * dt;
           b.px += b.vx * dt;
@@ -1395,6 +1533,15 @@
             b.vx = -Math.abs(b.vx) * 0.78;
           }
 
+          // The fixed header is the top boundary of the playfield. Bounce a
+          // rising body back down instead of letting it disappear behind it.
+          const headerY = getHeaderDocBottom();
+          if (b.py < headerY) {
+            b.py = headerY;
+            if (b.vy < 0) b.vy = Math.abs(b.vy) * 0.6;
+            b.spin *= 0.82;
+          }
+
           // The footer base is the floor: land, bounce a little and settle
           // instead of falling into limbo below the viewport.
           const floorY = getFloorDocY();
@@ -1419,6 +1566,8 @@
           const sxNow = getScrollX();
           const vwNow = window.innerWidth;
           const floorY = getFloorDocY();
+          b.movePrevCX = b.px + b.w * 0.5;
+          b.movePrevCY = b.py + b.h * 0.5;
           b.vx *= Math.pow(0.975, dt * 60);
           b.px += b.vx * dt;
           if (b.px < sxNow) {
@@ -1452,11 +1601,11 @@
             b.maxDepth = Math.max(b.maxDepth, depthRatio);
 
             // Eject ONLY when plunged near the very bottom OR slammed down hard inside!
-            const canEject = b.maxDepth >= 0.68 || (b.throwPower > 620 && b.maxDepth >= 0.45);
+            const canEject = b.maxDepth >= 0.72 || (b.throwPower > 700 && b.maxDepth >= 0.5);
 
             if (canEject) {
               const downwardDrag = b.vy > 0 ? Math.pow(0.955, dt * 60) : 1;
-              const pushUp = (1180 + b.maxDepth * 1650 + Math.min(380, b.throwPower * 0.22)) * bScale;
+              const pushUp = (820 + b.maxDepth * 1000 + Math.min(240, b.throwPower * 0.14)) * bScale;
               b.vy = b.vy * downwardDrag - pushUp * dt;
               b.vx *= Math.pow(0.992, dt * 60);
               b.rot += b.vx * 0.08 * dt;
@@ -1465,8 +1614,10 @@
                 b.poppedAtSurface = true;
                 b.ejectedOut = true;
                 const distToTop = Math.max(0, cyWorld - bRect.top);
-                const liftTarget = distToTop + 230 * bScale + b.maxDepth * 140 * bScale;
-                b.vy = -Math.sqrt(2 * (1750 * gScale) * Math.max(120, liftTarget));
+                // Keep the splash gentle at the default settings: enough to
+                // bob out of the surface, never a launch across the basket.
+                const liftTarget = clamp(distToTop * 0.5 + 12, 12, 45);
+                b.vy = Math.max(-190, -Math.sqrt(2 * (1750 * gScale) * liftTarget));
 
                 const baseVx = Math.abs(b.vx) >= 22 ? b.vx : b.preferredVx;
                 if (Math.abs(baseVx) >= 22) {
@@ -1494,8 +1645,11 @@
           b.relX += b.vx * dt;
           b.relY += b.vy * dt;
 
-          // Escape through open top rim cleanly
+          // Escape through open top rim cleanly. A body that was bobbing in the
+          // liquid must not rocket out of the basket when it reaches the rim;
+          // cap that buoyancy-driven exit so the default splash stays gentle.
           if (b.relY <= 2 && b.vy < -55) {
+            if (bFill > 0.05 && b.maxDepth > 0 && b.vy < -190) b.vy = -190;
             b.mode = "air";
             b.px = bRect.left + b.relX - b.w * 0.5;
             b.py = bRect.top + b.relY - b.h * 0.5;
@@ -1533,6 +1687,7 @@
         const freeFloorY = getFloorDocY();
         const freeSx = getScrollX();
         const freeVw = window.innerWidth;
+        const freeTop = getHeaderDocBottom();
         for (let a = 0; a < freeBodies.length; a++) {
           for (let c = a + 1; c < freeBodies.length; c++) {
             const b1 = freeBodies[a];
@@ -1579,6 +1734,10 @@
               }
               bb.px = clamp(bb.px, freeSx, freeSx + freeVw - bb.w);
               if (bb.py + bb.h > freeFloorY) bb.py = freeFloorY - bb.h;
+              if (bb.py < freeTop) {
+                bb.py = freeTop;
+                if (bb.vy < 0) bb.vy = Math.abs(bb.vy) * 0.6;
+              }
               applyBodyTransform(bb);
             }
           }
@@ -1619,11 +1778,79 @@
             }
 
             const or = o.radius || BLOCK_RADIUS;
+            // Sweep the held body's whole frame path. A fast drag can move far
+            // enough to jump over a resting block, which used to look like the
+            // held block tunneled through it. Use the *entry* normal (first
+            // contact along the path), not the closest point: a path through
+            // the center would otherwise produce a degenerate vertical push.
+            const sweepX = d.dragPrevCX != null ? d.dragPrevCX : dcx;
+            const sweepY = d.dragPrevCY != null ? d.dragPrevCY : dcy;
+            const segX = dcx - sweepX;
+            const segY = dcy - sweepY;
+            const seg2 = segX * segX + segY * segY;
+            const minDist = dr + or;
+            const endDist = Math.hypot(ocx - dcx, ocy - dcy);
+
+            if (endDist >= minDist) {
+              let hitNX = 0;
+              let hitNY = 0;
+              let sweptHit = false;
+              if (seg2 > 0.0001) {
+                const fx = sweepX - ocx;
+                const fy = sweepY - ocy;
+                const bq = 2 * (fx * segX + fy * segY);
+                const cq = fx * fx + fy * fy - minDist * minDist;
+                const disc = bq * bq - 4 * seg2 * cq;
+                if (disc >= 0) {
+                  const t = (-bq - Math.sqrt(disc)) / (2 * seg2);
+                  if (t >= 0 && t <= 1) {
+                    const hx = sweepX + segX * t;
+                    const hy = sweepY + segY * t;
+                    const nl = Math.hypot(ocx - hx, ocy - hy) || 1;
+                    hitNX = (ocx - hx) / nl;
+                    hitNY = (ocy - hy) / nl;
+                    sweptHit = true;
+                  }
+                }
+              }
+              if (!sweptHit) continue;
+
+              const rel = (o.vx - dvx) * hitNX + (o.vy - dvy) * hitNY;
+              if (rel < 0) {
+                const impulse = Math.min(900, -(1 + 0.55) * rel);
+                o.vx += impulse * hitNX;
+                o.vy += impulse * hitNY;
+                o.spin += impulse * 0.012;
+              }
+              if (basketBody) {
+                o.relX = clamp(o.relX + hitNX * 2, or + 4, bRect.width - or - 4);
+                o.relY = Math.min(o.relY + hitNY * 2, bRect.height - or - 4);
+              } else {
+                o.px += hitNX * 2;
+                o.py += hitNY * 2;
+                o.px = clamp(o.px, docSx, docSx + docVw - o.w);
+                if (o.py + o.h > docFloor) o.py = docFloor - o.h;
+              }
+              if (o.mode === "floor" && (Math.abs(o.vx) > 38 || Math.abs(o.vy) > 38)) {
+                o.mode = "air";
+              }
+              o.lastTouchedAt = now;
+              if (basketBody) {
+                applyWorldTransform(
+                  o,
+                  bRect.left + o.relX - o.w * 0.5,
+                  bRect.top + o.relY - o.h * 0.5,
+                  o.rot
+                );
+              } else {
+                applyBodyTransform(o);
+              }
+              continue;
+            }
+
             let dx = ocx - dcx;
             let dy = ocy - dcy;
-            let dist = Math.hypot(dx, dy);
-            const minDist = dr + or;
-            if (dist >= minDist) continue;
+            let dist = endDist;
             if (dist < 0.001) {
               dx = 0.5;
               dy = -0.5;
@@ -1665,7 +1892,34 @@
               applyBodyTransform(o);
             }
           }
+
+          collideBeltAt(
+            dcx,
+            dcy,
+            dr,
+            dvx,
+            dvy,
+            d.dragPrevCX != null ? d.dragPrevCX : dcx,
+            d.dragPrevCY != null ? d.dragPrevCY : dcy
+          );
         }
+      }
+
+      // Belt items also collide with free-flying/resting bodies, which they
+      // previously ignored entirely.
+      for (const fb of freeBodies) {
+        if (fb.fadingOut) continue;
+        const fcx = fb.px + fb.w * 0.5;
+        const fcy = fb.py + fb.h * 0.5;
+        collideBeltAt(
+          fcx,
+          fcy,
+          fb.radius || BLOCK_RADIUS,
+          fb.vx,
+          fb.vy,
+          fb.movePrevCX != null ? fb.movePrevCX : fcx,
+          fb.movePrevCY != null ? fb.movePrevCY : fcy
+        );
       }
 
       // 3. Pairwise circle collisions inside basket (supports mixed sizes) & successive fade scheduler

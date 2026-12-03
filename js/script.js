@@ -1193,13 +1193,13 @@ const ProfileEgg = (() => {
 
       const slotAsset = activeEggAsset;
       const originRect = penguinBox.getBoundingClientRect();
-      const avatarSize = originRect.width;
-      // The thrown mascot is a ball: 1/3 of the profile circle, clamped so it
-      // stays readable on small screens and fits comfortably in the basket.
-      const size = Math.max(56, Math.min(110, Math.round(avatarSize / 3)));
-      const ballOffset = (avatarSize - size) * 0.5;
-      const originBallLeft = originRect.left + ballOffset;
-      const originBallTop = originRect.top + ballOffset;
+      const circleRect = wrap ? wrap.getBoundingClientRect() : originRect;
+      const avatarSize = circleRect.width || originRect.width;
+      // The thrown mascot is a ball: 1/3 of the profile circle. The reveal CSS
+      // uses the same ratio, so grabbing it never changes its size.
+      const size = Math.max(56, Math.round(avatarSize / 3));
+      const originBallLeft = originRect.left + (originRect.width - size) * 0.5;
+      const originBallTop = originRect.top + (originRect.height - size) * 0.5;
 
       const proj = document.createElement("div");
       proj.className = "egg-projectile";
