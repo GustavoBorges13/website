@@ -1,0 +1,357 @@
+/* js/coffee-cursor.js
+ * Playful cartoon coffee mug cursor companion with 2D liquid slosh,
+ * spill droplets on fast movement, squash-and-stretch, and rising steam.
+ */
+(() => {
+  const isFinePointer = window.matchMedia && window.matchMedia("(pointer: fine)").matches;
+  const prefersReduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (!isFinePointer || prefersReduced) return;
+
+  const canvas = document.createElement("canvas");
+  canvas.id = "coffee-cursor-canvas";
+  canvas.setAttribute("aria-hidden", "true");
+  Object.assign(canvas.style, {
+    position: "fixed",
+    inset: "0",
+    width: "100vw",
+    height: "100vh",
+    pointerEvents: "none",
+    zIndex: "9999",
+  });
+  document.body.appendChild(canvas);
+  document.body.classList.add("has-coffee-cursor");
+
+  const ctx = canvas.getContext("2d");
+  let dpr = Math.min(window.devicePixelRatio || 1, 2);
+  let width = window.innerWidth;
+  let height = window.innerHeight;
+
+  const resize = () => {
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    width = window.innerWidth;
+    height = window.innerHeight;
+    canvas.width = Math.floor(width * dpr);
+    canvas.height = Math.floor(height * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  };
+  resize();
+  window.addEventListener("resize", resize);
+
+  let visible = false;
+  let hoveringInteractive = false;
+  let mx = width * 0.5;
+  let my = height * 0.5;
+  let prevMx = mx;
+  let prevMy = my;
+
+  // Companion cup spring state
+  let cx = mx + 24;
+  let cy = my + 24;
+  let cvx = 0;
+  let cvy = 0;
+  let cupAngle = 0;
+  let cupAngleVel = 0;
+  let squash = 0;
+  let squashVel = 0;
+
+  // Coffee liquid slosh oscillator
+  let liquidAngle = 0;
+  let liquidVel = 0;
+  let wavePhase = 0;
+
+  const drops = [];
+  const steam = [];
+  let steamTimer = 0;
+  let spillCooldown = 0;
+
+  const spawnSteam = (x, y, count = 1, boost = 1) => {
+    for (let i = 0; i < count; i++) {
+      if (steam.length > 26) break;
+      steam.push({
+        x: x + (Math.random() - 0.5) * 12,
+        y: y - 10 + (Math.random() - 0.5) * 4,
+        vx: (Math.random() - 0.5) * 14 * boost,
+        vy: -(24 + Math.random() * 22) * boost,
+        r: 2.5 + Math.random() * 3.5,
+        life: 0,
+        maxLife: 0.75 + Math.random() * 0.55,
+        wobble: Math.random() * Math.PI * 2,
+      });
+    }
+  };
+
+  const spawnSplash = (x, y, dir, speed) => {
+    const count = Math.min(3, 1 + Math.floor(speed / 1200));
+    for (let i = 0; i < count; i++) {
+      if (drops.length > 28) break;
+      drops.push({
+        x: x + dir * 9 + (Math.random() - 0.5) * 4,
+        y: y - 9,
+        vx: dir * (55 + Math.random() * 95) + cvx * 0.15,
+        vy: -(75 + Math.random() * 95),
+        r: 2.0 + Math.random() * 2.2,
+        life: 0,
+        maxLife: 0.5 + Math.random() * 0.25,
+      });
+    }
+  };
+
+  window.addEventListener("mousemove", (e) => {
+    visible = true;
+    mx = e.clientX;
+    my = e.clientY;
+    const t = e.target;
+    hoveringInteractive = !!(t && t.closest && t.closest("a, button, [role='tab'], .btn, .btn-wiki, .filter-btn"));
+  }, { passive: true });
+
+  window.addEventListener("mousedown", () => {
+    if (!visible) return;
+    squashVel -= 4.2;
+    liquidVel += (Math.random() > 0.5 ? 1 : -1) * 5.5;
+    spawnSteam(cx, cy - 8, 3, 1.35);
+  });
+
+  document.addEventListener("mouseleave", () => {
+    visible = false;
+  });
+
+  const drawPointerTip = () => {
+    ctx.save();
+    ctx.translate(mx, my);
+
+    // Subtle pointer ring when hovering clickable elements
+    if (hoveringInteractive) {
+      ctx.beginPath();
+      ctx.arc(0, 0, 11, 0, Math.PI * 2);
+      ctx.strokeStyle = "rgba(195, 155, 113, 0.75)";
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+    }
+
+    // Crisp cartoon arrow/dot tip at exact (mx, my) for zero click ambiguity
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(11, 8);
+    ctx.lineTo(4.5, 9.5);
+    ctx.lineTo(2.5, 15);
+    ctx.closePath();
+    ctx.fillStyle = "#C39B71";
+    ctx.fill();
+    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = "#0f090b";
+    ctx.stroke();
+    ctx.restore();
+  };
+
+  const drawCartoonMug = () => {
+    const sx = 1 + squash;
+    const sy = 1 - squash * 0.85;
+
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(cupAngle);
+    ctx.scale(sx, sy);
+
+    // Cartoon outline thickness
+    const strokeCol = "#140b09";
+    const mugW = 28;
+    const mugH = 26;
+    const topY = -12;
+    const botY = topY + mugH;
+
+    // Handle (right side)
+    ctx.beginPath();
+    ctx.arc(mugW / 2 - 1, topY + 13, 7, -Math.PI * 0.45, Math.PI * 0.45);
+    ctx.lineWidth = 5.2;
+    ctx.strokeStyle = strokeCol;
+    ctx.stroke();
+    ctx.lineWidth = 2.6;
+    ctx.strokeStyle = "#e8d6c3";
+    ctx.stroke();
+
+    // Inner cup cavity (clipped for liquid sloshing)
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(-mugW / 2 + 2, topY + 2);
+    ctx.lineTo(mugW / 2 - 2, topY + 2);
+    ctx.lineTo(mugW / 2 - 4, botY - 3);
+    ctx.quadraticCurveTo(0, botY + 2, -mugW / 2 + 4, botY - 3);
+    ctx.closePath();
+    ctx.clip();
+
+    // Ceramic interior backdrop
+    ctx.fillStyle = "#2b1c17";
+    ctx.fillRect(-20, topY, 40, 35);
+
+    // Coffee liquid with dynamic slosh angle & surface wave
+    ctx.save();
+    ctx.translate(0, topY + 10);
+    ctx.rotate(liquidAngle - cupAngle * 0.65);
+
+    const waveAmp = Math.min(4.2, Math.abs(liquidVel) * 0.35 + 0.8);
+    const wy = Math.sin(wavePhase) * waveAmp;
+
+    // Espresso body
+    const grad = ctx.createLinearGradient(0, -4, 0, 22);
+    grad.addColorStop(0, "#5c2f1b");
+    grad.addColorStop(1, "#24110a");
+    ctx.beginPath();
+    ctx.moveTo(-26, wy);
+    ctx.quadraticCurveTo(-8, -wy, 0, wy * 0.5);
+    ctx.quadraticCurveTo(10, wy * 1.4, 26, -wy);
+    ctx.lineTo(26, 28);
+    ctx.lineTo(-26, 28);
+    ctx.closePath();
+    ctx.fillStyle = grad;
+    ctx.fill();
+
+    // Crema foam top ribbon
+    ctx.beginPath();
+    ctx.moveTo(-26, wy);
+    ctx.quadraticCurveTo(-8, -wy, 0, wy * 0.5);
+    ctx.quadraticCurveTo(10, wy * 1.4, 26, -wy);
+    ctx.lineWidth = 2.8;
+    ctx.strokeStyle = "#C39B71";
+    ctx.stroke();
+
+    ctx.restore();
+    ctx.restore();
+
+    // Mug outer body (semi-transparent glass/ceramic rim look so coffee inside is visible!)
+    ctx.beginPath();
+    ctx.moveTo(-mugW / 2, topY);
+    ctx.lineTo(mugW / 2, topY);
+    ctx.lineTo(mugW / 2 - 2.5, botY - 2);
+    ctx.quadraticCurveTo(0, botY + 4, -mugW / 2 + 2.5, botY - 2);
+    ctx.closePath();
+    ctx.fillStyle = "rgba(255, 245, 235, 0.14)";
+    ctx.fill();
+    ctx.lineWidth = 2.2;
+    ctx.strokeStyle = "#f2e3d2";
+    ctx.stroke();
+
+    // Subtle cartoon glass highlight
+    ctx.beginPath();
+    ctx.moveTo(-mugW / 2 + 4.5, topY + 5);
+    ctx.lineTo(-mugW / 2 + 5.5, botY - 6);
+    ctx.lineWidth = 1.8;
+    ctx.lineCap = "round";
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.42)";
+    ctx.stroke();
+
+    // Top rim highlight
+    ctx.beginPath();
+    ctx.ellipse(0, topY, mugW / 2, 3.2, 0, 0, Math.PI * 2);
+    ctx.strokeStyle = "#f2e3d2";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    ctx.restore();
+  };
+
+  let last = performance.now();
+  const tick = (now) => {
+    const dt = Math.min(0.032, (now - last) / 1000);
+    last = now;
+
+    ctx.clearRect(0, 0, width, height);
+
+    // Mouse velocity
+    const mvx = (mx - prevMx) / Math.max(dt, 0.004);
+    const mvy = (my - prevMy) / Math.max(dt, 0.004);
+    prevMx = mx;
+    prevMy = my;
+    const speed = Math.hypot(mvx, mvy);
+
+    // Spring cup towards target offset beside pointer
+    const targetX = mx + 22;
+    const targetY = my + 24;
+    const springK = 190;
+    const springDamp = 17;
+    const ax = (targetX - cx) * springK - cvx * springDamp;
+    const ay = (targetY - cy) * springK - cvy * springDamp;
+    cvx += ax * dt;
+    cvy += ay * dt;
+    cx += cvx * dt;
+    cy += cvy * dt;
+
+    // Cartoon tilt into motion
+    const targetCupAngle = Math.max(-0.42, Math.min(0.42, cvx * 0.00055));
+    cupAngleVel += ((targetCupAngle - cupAngle) * 140 - cupAngleVel * 14) * dt;
+    cupAngle += cupAngleVel * dt;
+
+    // Cartoon squash & stretch from vertical/horizontal speed
+    const targetSquash = Math.max(-0.14, Math.min(0.14, (Math.abs(cvx) - Math.abs(cvy)) * 0.00012));
+    squashVel += ((targetSquash - squash) * 180 - squashVel * 13) * dt;
+    squash += squashVel * dt;
+
+    // Coffee liquid slosh driven by horizontal acceleration & velocity change
+    const sloshForce = -ax * 0.00022 + (mvx - cvx) * 0.0004;
+    liquidVel += (sloshForce * 60 - liquidAngle * 55 - liquidVel * 4.5) * dt;
+    liquidAngle = Math.max(-0.75, Math.min(0.75, liquidAngle + liquidVel * dt));
+    wavePhase += dt * (4.5 + Math.min(10, speed * 0.005));
+
+    // Spill droplets if shaken quickly
+    spillCooldown = Math.max(0, spillCooldown - dt);
+    if (visible && (Math.abs(liquidAngle) > 0.36 || speed > 1350) && spillCooldown <= 0) {
+      const dir = liquidAngle >= 0 ? 1 : -1;
+      spawnSplash(cx, cy, dir, speed);
+      spillCooldown = 0.09;
+    }
+
+    // Ambient rising steam
+    steamTimer += dt;
+    if (visible && steamTimer > 0.14) {
+      steamTimer = 0;
+      spawnSteam(cx, cy - 8, 1, 1);
+    }
+
+    // Update & draw steam
+    for (let i = steam.length - 1; i >= 0; i--) {
+      const s = steam[i];
+      s.life += dt;
+      if (s.life >= s.maxLife) {
+        steam.splice(i, 1);
+        continue;
+      }
+      const p = s.life / s.maxLife;
+      s.x += (s.vx + Math.sin(s.wobble + s.life * 6) * 12) * dt;
+      s.y += s.vy * dt;
+      const alpha = (1 - p) * 0.34;
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, s.r * (0.7 + p * 1.1), 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(255, 240, 224, ${alpha.toFixed(3)})`;
+      ctx.fill();
+    }
+
+    // Update & draw spilled coffee droplets
+    for (let i = drops.length - 1; i >= 0; i--) {
+      const d = drops[i];
+      d.life += dt;
+      if (d.life >= d.maxLife) {
+        drops.splice(i, 1);
+        continue;
+      }
+      d.vy += 880 * dt;
+      d.x += d.vx * dt;
+      d.y += d.vy * dt;
+      const alpha = 1 - d.life / d.maxLife;
+      ctx.beginPath();
+      ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(92, 47, 27, ${alpha.toFixed(3)})`;
+      ctx.fill();
+      ctx.strokeStyle = `rgba(195, 155, 113, ${(alpha * 0.7).toFixed(3)})`;
+      ctx.lineWidth = 0.8;
+      ctx.stroke();
+    }
+
+    if (visible) {
+      drawCartoonMug();
+      drawPointerTip();
+    }
+
+    requestAnimationFrame(tick);
+  };
+
+  requestAnimationFrame(tick);
+})();

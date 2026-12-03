@@ -49,3 +49,18 @@ span { color: var(--main-color); }
 ::-webkit-scrollbar { width: 10px; }
 ::-webkit-scrollbar-track { background: var(--bg-color); }
 ::-webkit-scrollbar-thumb { background: var(--main-color); border-radius: 5px; }
+
+/* Custom cartoon coffee cursor on desktop fine pointers */
+@media (pointer: fine) {
+    body.has-coffee-cursor,
+    body.has-coffee-cursor a,
+    body.has-coffee-cursor button,
+    body.has-coffee-cursor [role="tab"] {
+        cursor: none !important;
+    }
+    body.has-coffee-cursor input,
+    body.has-coffee-cursor textarea,
+    body.has-coffee-cursor select {
+        cursor: text !important;
+    }
+}
