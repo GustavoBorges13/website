@@ -39,7 +39,7 @@ body::before {
     inset: 0;
     background: var(--gradient-bg);
     pointer-events: none;
-    z-index: 0;
+    z-index: -1;
 }
 
 /* Utilitários */

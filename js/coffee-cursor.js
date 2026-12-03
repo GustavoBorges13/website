@@ -92,7 +92,26 @@
   let spillCooldown = 0;
 
   const CLICKABLE_SEL =
-    "a, button, input[type='range'], [role='tab'], .btn, .btn-wiki, .filter-btn, .wiki-media, .gallery-thumb-btn, .close-lightbox, .scroll-rail-dot, #menu-icon, .basket-physics-btn";
+    "a, button, input[type='range'], .basket-slider-row, .flavor-btn, .flavor-option, [role='tab'], .btn, .btn-wiki, .filter-btn, .wiki-media, .gallery-thumb-btn, .close-lightbox, .scroll-rail-dot, #menu-icon, .basket-physics-btn";
+  const SMALL_ASSIST_SEL =
+    ".basket-physics-btn, .flavor-btn, .flavor-option, .scroll-rail-dot, .scroll-top, .lang-btn, .filter-btn, #menu-icon";
+  const CUP_ASSIST_SEL = `${SMALL_ASSIST_SEL}, .basket-slider-row`;
+  // A click anywhere on the drawn mug should act as a click on whatever sits
+  // under it, not only on the curated small controls above.
+  const CUP_CLICK_SEL = `${CLICKABLE_SEL}, .basket-slider-row`;
+
+  // Outline of the mug: body is about 30x28px and the handle reaches ~+20px.
+  // Sampling these points lets a click anywhere on the drawn mug activate the
+  // element underneath it, even when the OS pointer is a few pixels away.
+  const CUP_HIT_OFFSETS = [
+    [0, 0],
+    [-15, 0], [15, 0], [20, 2], [16, 6],
+    [0, -14], [0, 14], [0, 17],
+    [-10, -12], [10, -12], [-10, 12], [10, 12],
+  ];
+  const CUP_HOVER_OFFSETS = [
+    [0, 0], [-15, 0], [15, 0], [20, 2], [0, -14], [0, 14],
+  ];
 
   const checkRailProximity = (x, y) => {
     const rail = document.getElementById("scrollRail");
@@ -143,6 +162,37 @@
     }
   };
 
+  const findCupTarget = (x, y, selector, thorough) => {
+    const cupX = cx;
+    const cupY = cy - pourProgress * 8;
+    const nearCup = Math.hypot(cupX - x, cupY - y) <= 38;
+    const anchors = [];
+    if (nearCup) anchors.push([cupX, cupY]);
+    if (thorough || !nearCup) anchors.push([x, y]);
+
+    const offsets = thorough ? CUP_HIT_OFFSETS : CUP_HOVER_OFFSETS;
+    const refX = nearCup ? cupX : x;
+    const refY = nearCup ? cupY : y;
+    let best = null;
+
+    for (const [ax, ay] of anchors) {
+      for (const [dx, dy] of offsets) {
+        const px = ax + dx;
+        const py = ay + dy;
+        if (px < 0 || py < 0 || px > width || py > height) continue;
+        const el = document.elementFromPoint(px, py);
+        const hit = el && el.closest && el.closest(selector);
+        if (!hit) continue;
+        const r = hit.getBoundingClientRect();
+        const hx = r.left + r.width * 0.5;
+        const hy = r.top + r.height * 0.5;
+        const d = (hx - refX) ** 2 + (hy - refY) ** 2;
+        if (!best || d < best.d) best = { el: hit, x: px, y: py, d };
+      }
+    }
+    return best;
+  };
+
   const updatePointer = (e) => {
     visible = true;
     mx = e.clientX;
@@ -151,12 +201,43 @@
     const overConveyor = !!(t && t.closest && t.closest(".conveyor-item"));
     const overInput = !!window.__hoveringContactField || !!(t && t.closest && t.closest("#contact input, #contact textarea"));
     hoveringContactInput = !window.__coffeeDragging && overInput;
-    hoveringInteractive = !overConveyor && !overInput && !window.__coffeeDragging && !!(t && t.closest && t.closest(CLICKABLE_SEL));
+    const directHit = !overConveyor && !overInput && !window.__coffeeDragging && !!(t && t.closest && t.closest(CLICKABLE_SEL));
+    const edgeHit = !directHit && !overConveyor && !overInput && !window.__coffeeDragging && !!findCupTarget(mx, my, CUP_ASSIST_SEL, false);
+    hoveringInteractive = directHit || edgeHit;
     nearRail = !window.__coffeeDragging && checkRailProximity(mx, my);
   };
 
   window.addEventListener("pointermove", updatePointer, { passive: true });
   window.addEventListener("mousemove", updatePointer, { passive: true });
+
+  // Start a slider scrub when the mug body overlaps the row but the OS pointer
+  // itself is just outside it (the mug is spring-followed and lags slightly).
+  window.addEventListener("pointerdown", (e) => {
+    if (!visible || window.__coffeeDragging || !e.isTrusted || e.button !== 0) return;
+    if (window.__hoveringContactField) return;
+    const t = e.target;
+    if (t && t.closest && t.closest(`${CLICKABLE_SEL}, .conveyor-item, #contact input, #contact textarea`)) return;
+    const hit = findCupTarget(e.clientX, e.clientY, ".basket-slider-row", true);
+    if (hit && typeof hit.el.__cupBeginScrub === "function") {
+      e.preventDefault();
+      hit.el.__cupBeginScrub(hit.x);
+    }
+  }, true);
+
+  window.addEventListener("click", (e) => {
+    if (!visible || window.__coffeeDragging || !e.isTrusted) return;
+    if (window.__hoveringContactField) return;
+    const t = e.target;
+    if (t && t.closest && t.closest(`${CLICKABLE_SEL}, .conveyor-item, #contact input, #contact textarea`)) return;
+    const assistTarget = findCupTarget(e.clientX, e.clientY, CUP_CLICK_SEL, true);
+    if (!assistTarget) return;
+    if (assistTarget.el.closest(".conveyor-item, #contact input, #contact textarea")) return;
+    if (assistTarget.el.matches(".basket-slider-row") && typeof assistTarget.el.__cupScrubTo === "function") {
+      assistTarget.el.__cupScrubTo(assistTarget.x);
+      return;
+    }
+    assistTarget.el.click();
+  });
 
   window.addEventListener("mousedown", () => {
     if (!visible) return;

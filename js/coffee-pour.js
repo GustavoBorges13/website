@@ -149,7 +149,7 @@
   const fillListeners = [];
 
   const DEFAULT_PHYSICS = {
-    gravityScale: 1.0,
+    gravityScale: 0.35,
     buoyancyScale: 0.72,
     bounceScale: 0.22,
   };
@@ -223,8 +223,8 @@
           </div>
         </div>
         <div class="basket-slider-row">
-          <div class="basket-slider-top"><span data-phys-lbl="gravity">Gravidade</span><span data-phys-val="gravity">1.00x</span></div>
-          <input type="range" min="0.35" max="2.0" step="0.05" value="${physicsCfg.gravityScale}" data-phys-key="gravityScale" data-phys-tag="gravity">
+          <div class="basket-slider-top"><span data-phys-lbl="gravity">Gravidade</span><span data-phys-val="gravity">0.35x</span></div>
+          <input type="range" min="0.15" max="2.0" step="0.05" value="${physicsCfg.gravityScale}" data-phys-key="gravityScale" data-phys-tag="gravity">
         </div>
         <div class="basket-slider-row">
           <div class="basket-slider-top"><span data-phys-lbl="buoyancy">Empuxo</span><span data-phys-val="buoyancy">0.72x</span></div>
@@ -236,14 +236,64 @@
         </div>
       `;
       panel.addEventListener("pointerdown", (e) => e.stopPropagation());
+      const applySliderInput = (inp) => {
+        const key = inp.dataset.physKey;
+        const tag = inp.dataset.physTag;
+        const val = parseFloat(inp.value);
+        physicsCfg[key] = val;
+        const valEl = panel.querySelector(`[data-phys-val="${tag}"]`);
+        if (valEl) valEl.textContent = tag === "bounce" ? val.toFixed(2) : `${val.toFixed(2)}x`;
+      };
       panel.querySelectorAll("input[type='range']").forEach((inp) => {
-        inp.addEventListener("input", () => {
-          const key = inp.dataset.physKey;
-          const tag = inp.dataset.physTag;
-          const val = parseFloat(inp.value);
-          physicsCfg[key] = val;
-          const valEl = panel.querySelector(`[data-phys-val="${tag}"]`);
-          if (valEl) valEl.textContent = tag === "bounce" ? val.toFixed(2) : `${val.toFixed(2)}x`;
+        inp.addEventListener("input", () => applySliderInput(inp));
+      });
+      // Allow clicking/dragging anywhere on the row (not just the tiny thumb) for easy cup-cursor control
+      let activeRowScrubEnd = null;
+      panel.querySelectorAll(".basket-slider-row").forEach((row) => {
+        const inp = row.querySelector("input[type='range']");
+        if (!inp) return;
+        const scrubToClientX = (clientX) => {
+          const r = inp.getBoundingClientRect();
+          if (r.width <= 0) return;
+          const min = parseFloat(inp.min);
+          const max = parseFloat(inp.max);
+          const step = parseFloat(inp.step) || 0.05;
+          // Match the native thumb travel (18px thumb inset at both ends) so the
+          // thumb lands under the clicked spot.
+          const thumb = 18;
+          const pct = Math.max(0, Math.min(1, (clientX - r.left - thumb / 2) / Math.max(1, r.width - thumb)));
+          const snapped = Math.round((min + pct * (max - min)) / step) * step;
+          inp.value = String(Math.max(min, Math.min(max, Number(snapped.toFixed(4)))));
+          applySliderInput(inp);
+        };
+        const beginScrub = (clientX) => {
+          if (activeRowScrubEnd) {
+            const previousEnd = activeRowScrubEnd;
+            activeRowScrubEnd = null;
+            previousEnd();
+          }
+          scrubToClientX(clientX);
+          const onDrag = (mEv) => scrubToClientX(mEv.clientX);
+          const onEnd = () => {
+            window.removeEventListener("pointermove", onDrag);
+            window.removeEventListener("pointerup", onEnd);
+            window.removeEventListener("pointercancel", onEnd);
+            if (activeRowScrubEnd === onEnd) activeRowScrubEnd = null;
+          };
+          activeRowScrubEnd = onEnd;
+          window.addEventListener("pointermove", onDrag);
+          window.addEventListener("pointerup", onEnd);
+          window.addEventListener("pointercancel", onEnd);
+        };
+        // Exposed to the custom cup cursor. The mug visually covers a wider area
+        // than the OS pointer, so it can start/continue a scrub from its body.
+        row.__cupScrubTo = (clientX) => scrubToClientX(clientX);
+        row.__cupBeginScrub = (clientX) => beginScrub(clientX);
+        row.addEventListener("pointerdown", (ev) => {
+          ev.stopPropagation();
+          if (ev.target === inp) return;
+          ev.preventDefault();
+          beginScrub(ev.clientX);
         });
       });
       panel.querySelector(".basket-physics-reset")?.addEventListener("click", (e) => {

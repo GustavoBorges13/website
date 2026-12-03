@@ -42,7 +42,7 @@
   let nextStaggerFadeAt = basketLastActivityAt + BASKET_IDLE_MS;
 
   const getPhys = () => window.__messageBasket?.getPhysicsConfig?.() || {
-    gravityScale: 1.0,
+    gravityScale: 0.35,
     buoyancyScale: 0.72,
     bounceScale: 0.22,
   };

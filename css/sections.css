@@ -572,6 +572,18 @@ section {
 }
 .basket-slider-row {
     margin-bottom: 0.75rem;
+    padding: 0.35rem 0.45rem;
+    border-radius: 0.6rem;
+    cursor: pointer;
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: none;
+}
+.basket-slider-row:hover {
+    background: rgba(195, 155, 113, 0.08);
+}
+.basket-slider-row:active {
+    background: rgba(195, 155, 113, 0.14);
 }
 .basket-slider-row:last-child {
     margin-bottom: 0;
@@ -582,7 +594,7 @@ section {
     align-items: center;
     font-size: 1.15rem;
     color: #e4d5c4;
-    margin-bottom: 0.3rem;
+    margin-bottom: 0.15rem;
 }
 .basket-slider-top span:last-child {
     font-family: monospace;
@@ -590,12 +602,46 @@ section {
     font-weight: 600;
 }
 .basket-physics-panel input[type="range"] {
+    -webkit-appearance: none;
+    appearance: none;
     width: 100%;
-    height: 5px;
-    border-radius: 999px;
-    background: rgba(195, 155, 113, 0.25);
-    accent-color: var(--main-color);
+    height: 26px;
+    background: transparent;
     cursor: pointer;
+    display: block;
+}
+.basket-physics-panel input[type="range"]::-webkit-slider-runnable-track {
+    height: 6px;
+    border-radius: 999px;
+    background: rgba(195, 155, 113, 0.28);
+}
+.basket-physics-panel input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 18px;
+    height: 18px;
+    margin-top: -6px;
+    border-radius: 50%;
+    background: var(--main-color);
+    border: 2px solid #fff6ea;
+    box-shadow: 0 0 8px rgba(195, 155, 113, 0.65);
+    transition: transform 0.15s ease;
+}
+.basket-physics-panel input[type="range"]:hover::-webkit-slider-thumb {
+    transform: scale(1.15);
+}
+.basket-physics-panel input[type="range"]::-moz-range-track {
+    height: 6px;
+    border-radius: 999px;
+    background: rgba(195, 155, 113, 0.28);
+}
+.basket-physics-panel input[type="range"]::-moz-range-thumb {
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: var(--main-color);
+    border: 2px solid #fff6ea;
+    box-shadow: 0 0 8px rgba(195, 155, 113, 0.65);
 }
 @media (max-width: 1180px) {
     .basket-physics-panel {
