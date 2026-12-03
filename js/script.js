@@ -1260,12 +1260,16 @@ const ProfileEgg = (() => {
 
         const offsetX = evDown.clientX - px;
         const offsetY = evDown.clientY - py;
+        const baseRot = rot;
+        let tilt = 0;
         let vx = 0;
         let vy = 0;
         let lastX = evDown.clientX;
         let lastY = evDown.clientY;
         let lastT = performance.now();
         let movedDist = 0;
+
+        proj.style.transform = `rotate(${rot.toFixed(1)}deg) scale(1.04)`;
 
         const onMove = (ev) => {
           const now = performance.now();
@@ -1280,7 +1284,9 @@ const ProfileEgg = (() => {
 
           px = ev.clientX - offsetX;
           py = ev.clientY - offsetY;
-          rot = Math.max(-22, Math.min(22, vx * 0.015));
+          const targetTilt = Math.max(-18, Math.min(18, vx * 0.012));
+          tilt = tilt * 0.65 + targetTilt * 0.35;
+          rot = baseRot + tilt;
           proj.style.left = `${px}px`;
           proj.style.top = `${py}px`;
           proj.style.transform = `rotate(${rot.toFixed(1)}deg) scale(1.04)`;
