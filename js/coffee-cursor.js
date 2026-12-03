@@ -73,7 +73,7 @@
   let spillCooldown = 0;
 
   const CLICKABLE_SEL =
-    "a, button, [role='tab'], [role='button'], .btn, .btn-wiki, .filter-btn, .wiki-media, .gallery-thumb-btn, .close-lightbox, .scroll-rail-dot, .conveyor-item, #menu-icon";
+    "a, button, [role='tab'], .btn, .btn-wiki, .filter-btn, .wiki-media, .gallery-thumb-btn, .close-lightbox, .scroll-rail-dot, #menu-icon";
 
   const checkRailProximity = (x, y) => {
     const rail = document.getElementById("scrollRail");
@@ -121,14 +121,18 @@
     }
   };
 
-  window.addEventListener("mousemove", (e) => {
+  const updatePointer = (e) => {
     visible = true;
     mx = e.clientX;
     my = e.clientY;
     const t = e.target;
-    hoveringInteractive = !!(t && t.closest && t.closest(CLICKABLE_SEL));
-    nearRail = checkRailProximity(mx, my);
-  }, { passive: true });
+    const overConveyor = !!(t && t.closest && t.closest(".conveyor-item"));
+    hoveringInteractive = !overConveyor && !window.__coffeeDragging && !!(t && t.closest && t.closest(CLICKABLE_SEL));
+    nearRail = !window.__coffeeDragging && checkRailProximity(mx, my);
+  };
+
+  window.addEventListener("pointermove", updatePointer, { passive: true });
+  window.addEventListener("mousemove", updatePointer, { passive: true });
 
   window.addEventListener("mousedown", () => {
     if (!visible) return;

@@ -1178,6 +1178,7 @@ const ProfileEgg = (() => {
       e.preventDefault();
       clearTimeout(restoreTimer);
       dragging = true;
+      window.__coffeeDragging = true;
       suppressClick = false;
 
       const rect = penguinBox.getBoundingClientRect();
@@ -1233,6 +1234,7 @@ const ProfileEgg = (() => {
         window.removeEventListener("pointerup", onUp);
         window.removeEventListener("pointercancel", onUp);
         dragging = false;
+        window.__coffeeDragging = false;
 
         const throwDist = Math.hypot(px - rect.left, py - rect.top);
         const throwSpeed = Math.hypot(vx, vy);

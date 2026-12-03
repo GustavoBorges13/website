@@ -398,7 +398,7 @@ section {
 .wiki-controls button:last-child { right: 10px; }
 
 /* CONTACT */
-.contact { background: var(--bg-color); }
+.contact { background: var(--bg-color); padding-bottom: 7.5rem; }
 .contact form { max-width: 70rem; margin: 1rem auto; text-align: center; }
 .contact form .input-box { display: flex; justify-content: space-between; flex-wrap: wrap; }
 .contact form .input-box input, 
@@ -413,36 +413,14 @@ section {
 .contact form textarea { resize: none; }
 .contact form .btn { margin-top: 2rem; }
 
-/* FOOTER CENTRALIZADO + ESTEIRA INTERATIVA */
-.footer {
-    display: flex; 
-    flex-direction: column;
-    justify-content: center;
-    align-items: center;
-    gap: 1.8rem;
-    padding: 3.4rem 9% 2.6rem; 
-    background: var(--second-bg-color);
-    text-align: center;
-    position: relative;
-    z-index: 2;
-    overflow: hidden;
-}
-.footer p { 
-    font-size: 1.6rem; 
-    margin: 0;
-}
+/* ESTEIRA INTERATIVA (acima do footer, largura total sem caixa preta) + FOOTER */
 .footer-conveyor {
     position: relative;
     width: 100%;
-    max-width: 960px;
-    height: 76px;
+    height: 74px;
     overflow: hidden;
-    border-radius: 1.4rem;
-    background: rgba(12, 8, 9, 0.72);
-    border: 1px solid rgba(195, 155, 113, 0.2);
-    box-shadow: inset 0 6px 18px rgba(0, 0, 0, 0.55);
-    mask-image: linear-gradient(to right, transparent 0%, #000 8%, #000 92%, transparent 100%);
-    -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 8%, #000 92%, transparent 100%);
+    background: var(--bg-color);
+    z-index: 2;
 }
 .conveyor-track {
     position: relative;
@@ -454,18 +432,32 @@ section {
     left: 0;
     right: 0;
     bottom: 0;
-    height: 12px;
+    height: 10px;
     background: repeating-linear-gradient(
         90deg,
-        rgba(195, 155, 113, 0.35) 0 14px,
-        rgba(20, 14, 14, 0.9) 14px 28px
+        rgba(195, 155, 113, 0.32) 0 16px,
+        rgba(22, 22, 22, 0.95) 16px 32px
     );
-    border-top: 1px solid rgba(195, 155, 113, 0.3);
+    border-top: 1px solid rgba(195, 155, 113, 0.28);
     animation: conveyorBeltRoll 1.4s linear infinite;
 }
 @keyframes conveyorBeltRoll {
     from { background-position: 0 0; }
-    to { background-position: 28px 0; }
+    to { background-position: 32px 0; }
+}
+.footer {
+    display: flex; 
+    justify-content: center;
+    align-items: center;
+    padding: 3rem 9%; 
+    background: var(--second-bg-color);
+    text-align: center;
+    position: relative;
+    z-index: 2;
+}
+.footer p { 
+    font-size: 1.6rem; 
+    margin: 0;
 }
 .conveyor-item {
     position: absolute;
@@ -530,40 +522,22 @@ section {
     box-shadow: 0 14px 28px rgba(0, 0, 0, 0.65);
 }
 
-/* Smooth gentle liquid + micro-glitch transition to /418.html */
-.coffee-418-transition {
+/* Circus Iris Vignette Transition to /418.html */
+.coffee-iris-overlay {
     position: fixed;
     inset: 0;
-    z-index: 10040;
+    z-index: 10042;
+    pointer-events: all;
+    background: #000;
+}
+.coffee-iris-spotlight {
+    position: fixed;
+    z-index: 10045;
     pointer-events: none;
-    overflow: hidden;
-    background: transparent;
-}
-.coffee-418-wave {
-    position: absolute;
-    left: -5%;
-    width: 110%;
-    height: 130%;
-    top: 100%;
-    background: radial-gradient(circle at 50% 20%, #573022 0%, #1c0f0b 45%, #0f090b 100%);
-    border-top: 4px solid #C39B71;
-    box-shadow: 0 -16px 40px rgba(195, 155, 113, 0.35);
-    border-radius: 42% 42% 0 0 / 6% 6% 0 0;
-    animation: coffee418Rise 0.65s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-}
-body.coffee-glitch-soft {
-    animation: softMicroGlitch 0.42s ease-out;
-}
-@keyframes coffee418Rise {
-    0% { top: 105%; border-radius: 46% 46% 0 0 / 9% 9% 0 0; }
-    100% { top: -15%; border-radius: 0; }
-}
-@keyframes softMicroGlitch {
-    0% { transform: translateX(0); filter: none; }
-    25% { transform: translateX(-3px); filter: drop-shadow(2px 0 rgba(195,155,113,0.45)); }
-    55% { transform: translateX(3px); filter: drop-shadow(-2px 0 rgba(120,190,255,0.35)); }
-    80% { transform: translateX(-1px); filter: none; }
-    100% { transform: translateX(0); filter: none; }
+    transition: left 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+                top 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+                transform 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+                opacity 0.2s ease;
 }
 
 /* RESPONSIVE */

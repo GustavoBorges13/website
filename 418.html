@@ -10,68 +10,79 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
   <link rel="stylesheet" href="/css/style.css" />
   <style>
-    .teapot-page {
+    html, body {
+      min-height: 100%;
+    }
+    body {
+      display: flex;
+      flex-direction: column;
       min-height: 100vh;
+    }
+    .teapot-page {
+      flex: 1 0 auto;
       display: flex;
       flex-direction: column;
       justify-content: center;
       align-items: center;
       text-align: center;
-      padding: 12rem 9% 6rem;
+      padding: 9.5rem 6% 3rem;
       background: linear-gradient(to bottom, #573022, #0f090b);
     }
 
     .teapot-code {
-      font-size: clamp(7.5rem, 15vw, 12rem);
+      font-size: clamp(6.4rem, 13vw, 10.5rem);
       font-weight: 800;
       line-height: 1;
       color: var(--main-color);
       text-shadow: 0 0 28px rgba(195, 155, 113, 0.28);
-      margin-bottom: 1rem;
+      margin-bottom: 0.8rem;
     }
 
     .teapot-badge {
       display: inline-flex;
       align-items: center;
       gap: 0.8rem;
-      padding: 0.5rem 1.4rem;
+      padding: 0.45rem 1.3rem;
       border-radius: 999px;
       background: rgba(22, 22, 22, 0.8);
       border: 1px solid rgba(195, 155, 113, 0.4);
       color: var(--main-color);
       font-family: monospace;
-      font-size: 1.3rem;
-      margin-bottom: 1.6rem;
-    }
-
-    .teapot-title {
-      font-size: clamp(2.4rem, 4vw, 3.6rem);
-      font-weight: 700;
+      font-size: 1.25rem;
       margin-bottom: 1.2rem;
     }
 
+    .teapot-title {
+      font-size: clamp(2.2rem, 3.8vw, 3.3rem);
+      font-weight: 700;
+      margin-bottom: 1rem;
+    }
+
     .teapot-desc {
-      max-width: 60rem;
-      font-size: 1.65rem;
-      line-height: 1.7;
+      max-width: 58rem;
+      font-size: 1.55rem;
+      line-height: 1.65;
       color: #ddd;
-      margin-bottom: 2.2rem;
+      margin-bottom: 1.8rem;
     }
 
     .teapot-console {
       width: 100%;
-      max-width: 60rem;
+      max-width: 58rem;
+      max-height: 190px;
+      overflow-y: auto;
       text-align: left;
-      background: rgba(15, 9, 11, 0.9);
+      background: rgba(15, 9, 11, 0.92);
       border: 1px solid rgba(195, 155, 113, 0.35);
       border-radius: 1.2rem;
-      padding: 1.6rem 2rem;
+      padding: 1.4rem 1.8rem;
       font-family: monospace;
-      font-size: 1.35rem;
+      font-size: 1.3rem;
       line-height: 1.6;
       color: #f4e6d6;
-      margin-bottom: 2.8rem;
+      margin-bottom: 2.2rem;
       box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+      scrollbar-width: thin;
     }
 
     .teapot-console .muted { color: #94a3b8; }
@@ -83,9 +94,46 @@
       flex-wrap: wrap;
       justify-content: center;
     }
+
+    .iris-open-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 10042;
+      pointer-events: none;
+      background: #000;
+    }
   </style>
 </head>
 <body>
+  <script>
+    // If opened via circus iris transition, start black and open outward smoothly
+    (() => {
+      let fromIris = false;
+      try {
+        fromIris = sessionStorage.getItem("iris418") === "1";
+        sessionStorage.removeItem("iris418");
+      } catch {}
+      if (!fromIris) return;
+
+      const overlay = document.createElement("div");
+      overlay.className = "iris-open-overlay";
+      document.body.appendChild(overlay);
+
+      const maxR = Math.hypot(window.innerWidth * 0.5, window.innerHeight * 0.5) + 40;
+      const dur = 620;
+      const start = performance.now();
+      const step = (now) => {
+        const p = Math.min(1, (now - start) / dur);
+        const ease = 1 - Math.pow(1 - p, 3);
+        const r = maxR * ease;
+        overlay.style.background = `radial-gradient(circle at 50% 50%, transparent ${r.toFixed(1)}px, #000 ${(r + 2).toFixed(1)}px)`;
+        if (p < 1) requestAnimationFrame(step);
+        else overlay.remove();
+      };
+      requestAnimationFrame(step);
+    })();
+  </script>
+
   <header>
     <a href="/" class="logo">gustavos.xyz</a>
 
@@ -206,12 +254,13 @@
 
     document.getElementById("brewBtn").addEventListener("click", () => {
       const c = COPY[current] || COPY.en;
+      const box = document.getElementById("tpConsole");
       const line = document.createElement("div");
       line.className = "err";
       line.textContent = c.attempts[tries % c.attempts.length];
       tries += 1;
-      const box = document.getElementById("tpConsole");
       box.appendChild(line);
+      box.scrollTop = box.scrollHeight;
     });
   </script>
   <script src="/js/coffee-cursor.js"></script>
