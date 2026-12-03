@@ -590,8 +590,27 @@
       };
     }
 
-    // Rounded rim tips behave like real circular corners. This is what stops
-    // a block dragged outside from sliding across the very tip of the wall.
+    // The basket is a local obstacle. A block being dragged anywhere else on
+    // the page must follow the pointer freely — otherwise crossing the rim
+    // line snapped it to the basket's side wall from far away.
+    const wallPad = 3;
+    const leftWall = bRect.left - r - wallPad;
+    const rightWall = bRect.right + r + wallPad;
+    const bottomWall = bRect.bottom + r + wallPad;
+    const reach = r * 2 + 18;
+    if (
+      rawCX < leftWall - reach ||
+      rawCX > rightWall + reach ||
+      rawCY < bRect.top - reach ||
+      rawCY > bottomWall + reach
+    ) {
+      return { cx: rawCX, cy: rawCY };
+    }
+
+    // Rounded rim tips behave like real circular corners. Only these two caps
+    // are solid — there is no horizontal band across the opening, because the
+    // basket is open at the top and a block dragged straight down through the
+    // middle of the rim must never snap sideways to a wall.
     const tipPad = r + 2;
     let tipCX = rawCX;
     let tipCY = rawCY;
@@ -613,26 +632,6 @@
     // Above the rim line the block is free to move (the basket is open).
     if (tipCY <= bRect.top) return { cx: tipCX, cy: tipCY };
 
-    // The dragged block renders at `scale(1.12)`, so leave a few extra pixels
-    // between its visual edge and the wall.
-    const wallPad = 3;
-    const leftWall = bRect.left - r - wallPad;
-    const rightWall = bRect.right + r + wallPad;
-    const bottomWall = bRect.bottom + r + wallPad;
-
-    // Rim band: the rounded top corners make this a solid band until the
-    // circle is completely over the opening. Without this, a block dragged
-    // along the outside could clip through the top of the side wall.
-    if (tipCY <= bRect.top + r) {
-      if (tipCX < bRect.left + r) return { cx: leftWall, cy: tipCY };
-      if (tipCX > bRect.right - r) return { cx: rightWall, cy: tipCY };
-      const dLeft = tipCX - bRect.left;
-      const dRight = bRect.right - tipCX;
-      return dLeft <= dRight
-        ? { cx: leftWall, cy: tipCY }
-        : { cx: rightWall, cy: tipCY };
-    }
-
     // If the block was already below the basket, let it move freely downward
     // (no "magnet" pinning it to the bottom). It can still be stopped from
     // rising up through the base while horizontally under the basket.
@@ -648,17 +647,18 @@
       return { cx: tipCX, cy: bottomWall };
     }
 
-    // Solid side walls: never let the block pass in through the sides. Push it
-    // out on the side it came from, or the nearest side when there is no clear
-    // history. This only clamps crossing, so outside blocks slide freely.
+    // Solid side walls: only block a crossing that starts outside a wall and
+    // moves inward. The previous center matters: without it, any block between
+    // the walls in the open space above the basket was pushed to the nearest
+    // side wall — the "imaginary horizontal line" teleport. Blocks already
+    // between the walls are left exactly where the pointer puts them.
     if (tipCX > leftWall && tipCX < rightWall) {
-      if (prevCX <= bRect.left) return { cx: leftWall, cy: tipCY };
-      if (prevCX >= bRect.right) return { cx: rightWall, cy: tipCY };
-      const dLeft = tipCX - bRect.left;
-      const dRight = bRect.right - tipCX;
-      return dLeft <= dRight
-        ? { cx: leftWall, cy: tipCY }
-        : { cx: rightWall, cy: tipCY };
+      if (prevCX <= leftWall && tipCX > leftWall) {
+        return { cx: leftWall, cy: tipCY };
+      }
+      if (prevCX >= rightWall && tipCX < rightWall) {
+        return { cx: rightWall, cy: tipCY };
+      }
     }
 
     return { cx: tipCX, cy: tipCY };

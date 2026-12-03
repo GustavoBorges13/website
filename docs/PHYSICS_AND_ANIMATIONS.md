@@ -14,10 +14,10 @@
 - **Drag U-wall barriers (`constrainDragCenter`):**
   - Blocks outside (`!inBasketZone`) cannot be dragged through left/right/bottom walls—they must enter through the open top rim or be thrown in `mode = "air"`.
   - Blocks inside (`inBasketZone`) are constrained by inner left/right/bottom walls while still allowed to lift/exit out the open top.
-  - Above the rim line a block follows the pointer freely. The rounded rim band (`top <= cy <= top + r`) is solid on both sides until the circle clears both corners, so a horizontal slide beside the basket can no longer clip through the top of the side wall.
+  - Above the rim line a block follows the pointer freely. There is deliberately **no horizontal rim band** across the opening: the basket is open at the top, so dragging straight down or up through the middle of the rim keeps the pointer's x and never snaps to a side wall.
   - Circular rim-tip colliders (`tipPad = r + 2`) at both top corners stop an outside block from sliding inward across the wall tip; it can only enter over the open rim.
   - A rim drop only starts while actually descending (`rawCY > prevCY + 0.5`) and with the center at least one radius inside the opening.
-  - Side/bottom collisions are resolved from the previous position instead of snapping to the nearest wall. This fixes the old top-rim teleport (block placed ~20px from a side used to jump outside that side; center could jump to the bottom).
+  - Side walls clamp only when the previous center was outside that wall and the new center crosses inward (`prevCX <= leftWall` / `prevCX >= rightWall`). Blocks already between the walls stay exactly under the pointer. This removes the imaginary horizontal line above the rim that used to teleport held blocks to the nearest wall. The base only blocks an upward crossing from below.
   - Screen side walls and the footer floor also clamp dragged blocks.
   - When the block is already below the basket base, it moves freely downward with the pointer (no "magnet" pinning it to the bottom wall); the base only blocks upward crossing.
   - The old magnetic lag is gone: the body follows the pointer exactly (`constrainDragCenter`), recomputed every frame from the last pointer position. Wheel-scrolling while holding therefore keeps the body under the cursor instead of tugging it toward a wall.
