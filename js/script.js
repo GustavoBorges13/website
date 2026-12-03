@@ -182,11 +182,26 @@ const Projects = (() => {
     return out;
   };
 
-  let activeFilter = "featured";
+  let activeFilter = "all";
+  let showAll = false;
+  const INITIAL_VISIBLE = 5;
+
+  const MONTHS = {
+    en: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
+    "pt-BR": ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez"],
+  };
+
+  const formatCreatedAt = (ym) => {
+    if (!ym || typeof ym !== "string" || !ym.includes("-")) return "";
+    const [year, monthStr] = ym.split("-");
+    const idx = parseInt(monthStr, 10) - 1;
+    const lang = document.documentElement.lang === "pt-BR" ? "pt-BR" : "en";
+    const mName = (MONTHS[lang] && MONTHS[lang][idx]) || monthStr;
+    return `${mName} ${year}`;
+  };
 
   const matchesFilter = (p, filter) => {
     if (filter === "all") return true;
-    if (filter === "featured") return !!p.featured;
     return p.category === filter;
   };
 
@@ -197,11 +212,11 @@ const Projects = (() => {
     const arr = window.projectsData || [];
     const labels = getNested(dict, "projects.filters") || {};
     const defs = [
-      { id: "featured", fallback: "Featured" },
-      { id: "cloud", fallback: "Cloud & DevOps" },
-      { id: "automation", fallback: "IoT & Automation" },
-      { id: "cs", fallback: "CS & AI" },
       { id: "all", fallback: "All" },
+      { id: "cloud", fallback: "Cloud & DevOps" },
+      { id: "ai", fallback: "AI & Vision" },
+      { id: "hardware", fallback: "Hardware & 3D" },
+      { id: "software", fallback: "Software & Graphics" },
     ];
 
     box.innerHTML = "";
@@ -215,6 +230,7 @@ const Projects = (() => {
       btn.textContent = `${labels[f.id] || f.fallback} (${count})`;
       btn.addEventListener("click", () => {
         activeFilter = f.id;
+        showAll = false;
         renderFilters(dict);
         renderList(dict);
       });
@@ -224,18 +240,23 @@ const Projects = (() => {
 
   const renderList = (dict) => {
     const list = document.querySelector("#projects .projects-list");
+    const moreWrap = document.getElementById("projectsMoreWrap");
     if (!list) return;
 
     // limpa a lista (permite re-render ao trocar idioma ou filtro)
     list.innerHTML = "";
+    if (moreWrap) moreWrap.innerHTML = "";
 
-    const arr = (window.projectsData || []).filter((p) => matchesFilter(p, activeFilter));
+    const filtered = (window.projectsData || []).filter((p) => matchesFilter(p, activeFilter));
+    const shouldLimit = activeFilter === "all" && !showAll && filtered.length > INITIAL_VISIBLE;
+    const arr = shouldLimit ? filtered.slice(0, INITIAL_VISIBLE) : filtered;
     const viewLabel = getNested(dict, "projects.viewWiki") || getNested(dict, "projects.details_media") || "View Wiki";
 
     arr.forEach((p) => {
       const title = getNested(dict, p.titleKey) || p.id;
       const short = getNested(dict, p.shortKey) || "";
       const tags = Array.isArray(p.tags) ? p.tags : [];
+      const dateText = formatCreatedAt(p.createdAt);
 
       const row = document.createElement("div");
       row.className = "project-row";
@@ -248,10 +269,13 @@ const Projects = (() => {
           <h3>${title}</h3>
           <p>${short}</p>
           <div class="project-tags"></div>
-          <button class="btn-wiki" type="button">
-            <span>${viewLabel}</span>
-            <i class="fa-solid fa-arrow-right"></i>
-          </button>
+          <div class="project-footer">
+            <button class="btn-wiki" type="button">
+              <span>${viewLabel}</span>
+              <i class="fa-solid fa-arrow-right"></i>
+            </button>
+            ${dateText ? `<span class="project-date"><i class="fa-regular fa-calendar"></i><span>${dateText}</span></span>` : ""}
+          </div>
         </div>
       `;
 
@@ -270,6 +294,23 @@ const Projects = (() => {
 
       list.appendChild(row);
     });
+
+    if (moreWrap && activeFilter === "all" && filtered.length > INITIAL_VISIBLE) {
+      const moreBtn = document.createElement("button");
+      moreBtn.type = "button";
+      moreBtn.className = "btn";
+      if (showAll) {
+        moreBtn.textContent = getNested(dict, "projects.showLess") || "Show less";
+      } else {
+        const tpl = getNested(dict, "projects.showAll") || "Show all projects ({n})";
+        moreBtn.textContent = tpl.replace("{n}", String(filtered.length));
+      }
+      moreBtn.addEventListener("click", () => {
+        showAll = !showAll;
+        renderList(dict);
+      });
+      moreWrap.appendChild(moreBtn);
+    }
   };
 
   const sync = (dict) => {

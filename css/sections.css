@@ -212,7 +212,6 @@ section {
     border: 1px solid #333;
 }
 .btn-wiki {
-    align-self: flex-start;
     background: transparent; border: 2px solid var(--main-color);
     color: var(--main-color); font-size: 1.5rem;
     padding: 0.8rem 2rem; border-radius: 3rem;
@@ -221,6 +220,32 @@ section {
     transition: 0.3s;
 }
 .btn-wiki:hover { background: var(--main-color); color: #000; }
+
+.project-footer {
+    margin-top: auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.4rem;
+    flex-wrap: wrap;
+}
+.project-date {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.7rem;
+    font-size: 1.35rem;
+    color: #9e9e9e;
+    font-weight: 500;
+    letter-spacing: 0.03em;
+}
+.project-date i {
+    color: var(--main-color);
+}
+.projects-more-wrap {
+    display: flex;
+    justify-content: center;
+    margin-top: 3.5rem;
+}
 
 /* WIKI SECTION */
 .wiki-container {

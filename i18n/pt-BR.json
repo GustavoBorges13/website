@@ -132,15 +132,25 @@
       "vulkan_app": {
         "title": "VulkanApp Engine Gráfica 2D",
         "short": "Pipeline gráfico 2D de baixo nível com Python, LunarG Vulkan SDK, shaders GLSL e ambiente reprodutível em Docker Compose."
+      },
+      "mini_climatizador": {
+        "title": "Mini Climatizador Portátil em 3D",
+        "short": "Protótipo funcional de climatizador de bancada modelado sob medida no Onshape 3D, impresso em PLA e com controle eletrônico de velocidade PWM 12V."
+      },
+      "penguin_counting": {
+        "title": "Contagem de Pinguins (HOG+SVM & VGG-16)",
+        "short": "Pipeline comparativo de Visão Computacional para contagem automática em imagens aéreas usando HOG + SVM e rede neural CNN VGG-16 (Oxford Penguin Dataset)."
       }
     },
     "filters": {
-      "featured": "Destaques",
+      "all": "Todos",
       "cloud": "Cloud & DevOps",
-      "automation": "IoT & Automação",
-      "cs": "CC & IA",
-      "all": "Todos"
-    }
+      "ai": "IA & Visão",
+      "hardware": "Hardware & 3D",
+      "software": "Software & Gráficos"
+    },
+    "showAll": "Mostrar todos os projetos ({n})",
+    "showLess": "Mostrar menos projetos"
   },
   "wiki": {
     "back": "Voltar para Projetos",
@@ -157,7 +167,9 @@
       "demo": "Demo Online",
       "preview": "Prévia da Página",
       "release": "Baixar Release",
-      "report": "Baixar Relatório PDF"
+      "report": "Baixar Relatório PDF",
+      "wiki": "Wiki do Projeto",
+      "slides": "Slides da Apresentação (PDF)"
     },
     "items": {
       "iot": {
@@ -287,6 +299,40 @@
           "Pipeline Vulkan explícito com swapchain e sincronização",
           "Ambiente containerizado com Dockerfile e Compose",
           "Abstração modular de memória e comandos de GPU"
+        ]
+      },
+      "mini_climatizador": {
+        "title": "Mini Climatizador Portátil (Onshape 3D & Impressão PLA)",
+        "desc": "Protótipo funcional de mini climatizador de bancada baseado em troca térmica indireta com garrafa congelada e controle PWM 12V. Modelado parametricamente no Onshape, fatiado no UltiMaker Cura / Creality Print e fabricado em PLA na Creality Ender 3 Pro.",
+        "techs": [
+          "Onshape (CAD 3D)",
+          "Impressão 3D FDM (PLA)",
+          "UltiMaker Cura",
+          "OpenSCAD",
+          "Controle PWM 12V",
+          "Prototipagem"
+        ],
+        "highlights": [
+          "Modelagem paramétrica completa no Onshape (vista explodida e montagem)",
+          "Protótipo físico funcional impresso em PLA",
+          "Esquema elétrico PWM 12V e apresentação técnica documentados"
+        ]
+      },
+      "penguin_counting": {
+        "title": "Contagem Automática de Pinguins (HOG+SVM vs VGG-16)",
+        "desc": "Projeto final de Processamento Digital de Imagens comparando Visão Computacional clássica (HOG + SVM) contra Deep Learning (CNN VGG-16 multi-task) para segmentação, mapa de densidade e contagem no Oxford Penguin Dataset.",
+        "techs": [
+          "Python",
+          "CNN VGG-16",
+          "HOG + SVM",
+          "Visão Computacional",
+          "Oxford Penguin Dataset",
+          "Interface Web"
+        ],
+        "highlights": [
+          "Comparação experimental entre HOG+SVM clássico e CNN VGG-16",
+          "Geração de mapas de segmentação, densidade e incerteza",
+          "Interface web de experimentos e artigo técnico em PDF"
         ]
       }
     }

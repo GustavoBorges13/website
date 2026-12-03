@@ -132,15 +132,25 @@
       "vulkan_app": {
         "title": "VulkanApp 2D Rendering Engine",
         "short": "Low-level 2D graphics rendering pipeline built with Python, LunarG Vulkan SDK, GLSL shaders, and containerized with Docker Compose."
+      },
+      "mini_climatizador": {
+        "title": "3D-Printed Portable Air Cooler",
+        "short": "Functional desktop evaporative cooler modeled from scratch in Onshape 3D CAD, sliced for PLA additive manufacturing, with 12V PWM fan speed control."
+      },
+      "penguin_counting": {
+        "title": "Penguin Counting (HOG+SVM & VGG-16)",
+        "short": "Comparative computer vision pipeline for aerial penguin colony counting using classical HOG + SVM and a fine-tuned VGG-16 CNN on the Oxford Penguin Dataset."
       }
     },
     "filters": {
-      "featured": "Featured",
+      "all": "All",
       "cloud": "Cloud & DevOps",
-      "automation": "IoT & Automation",
-      "cs": "CS & AI",
-      "all": "All"
-    }
+      "ai": "AI & Vision",
+      "hardware": "Hardware & 3D",
+      "software": "Software & Graphics"
+    },
+    "showAll": "Show all projects ({n})",
+    "showLess": "Show fewer projects"
   },
   "wiki": {
     "back": "Back to Projects",
@@ -160,7 +170,9 @@
       "demo": "Live Demo",
       "preview": "Page Preview",
       "release": "Download Release",
-      "report": "Download PDF Report"
+      "report": "Download PDF Report",
+      "wiki": "Project Wiki",
+      "slides": "Presentation Slides (PDF)"
     },
     "items": {
       "iot": {
@@ -290,6 +302,40 @@
           "Explicit Vulkan swapchain, framebuffers, and sync primitives",
           "Reproducible SDK runtime packaged in Docker",
           "Modular GPU resource and pipeline abstractions"
+        ]
+      },
+      "mini_climatizador": {
+        "title": "Portable Air Cooler (Onshape 3D & Additive Manufacturing)",
+        "desc": "Functional desktop air-cooler prototype based on indirect thermal exchange with a frozen bottle and 12V PWM electronic fan control. Parametrically modeled in Onshape, sliced in UltiMaker Cura / Creality Print, and 3D-printed in PLA on an Ender 3 Pro.",
+        "techs": [
+          "Onshape 3D CAD",
+          "FDM 3D Printing (PLA)",
+          "UltiMaker Cura",
+          "OpenSCAD",
+          "12V PWM Control",
+          "Thermal Prototyping"
+        ],
+        "highlights": [
+          "Custom parametric CAD assembly modeled in Onshape",
+          "Physical PLA prototype with exploded engineering diagrams",
+          "12V PWM fan control and documented electrical schematic"
+        ]
+      },
+      "penguin_counting": {
+        "title": "Automated Penguin Counting (HOG+SVM vs VGG-16 CNN)",
+        "desc": "Digital Image Processing capstone comparing classical Computer Vision (HOG feature extraction + SVM) against a Deep Learning multi-task VGG-16 CNN adapted for segmentation, density estimation, and uncertainty mapping on the Oxford Penguin Dataset.",
+        "techs": [
+          "Python",
+          "VGG-16 CNN",
+          "HOG + SVM",
+          "Computer Vision",
+          "Oxford Penguin Dataset",
+          "Web Experiment UI"
+        ],
+        "highlights": [
+          "Side-by-side comparison: handcrafted HOG+SVM vs VGG-16 CNN",
+          "Multi-task segmentation, density map, and uncertainty outputs",
+          "Interactive web interface and full technical paper"
         ]
       }
     }
