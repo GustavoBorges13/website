@@ -448,6 +448,89 @@ body.no-scroll .scroll-rail {
   transform: translateY(10px) scale(0.85) !important;
 }
 
+/* Coffee flavor picker (desktop only) */
+.flavor-picker {
+  position: relative;
+  display: none;
+}
+body.has-coffee-cursor .flavor-picker {
+  display: inline-flex;
+  align-items: center;
+}
+@media (max-width: 900px) {
+  .flavor-picker {
+    display: none !important;
+  }
+}
+.flavor-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.75rem 1.1rem;
+  border-radius: 2rem;
+  background: rgba(0, 0, 0, 0.28);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: #fff;
+  cursor: pointer;
+  font-size: 1.4rem;
+  transition: 0.2s ease;
+}
+.flavor-btn:hover {
+  border-color: var(--main-color);
+  box-shadow: 0 0 10px rgba(195, 155, 113, 0.28);
+}
+.flavor-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(255, 255, 255, 0.75);
+  background: #5c2f1b;
+  flex-shrink: 0;
+}
+.flavor-menu {
+  position: absolute;
+  top: calc(100% + 0.9rem);
+  right: 0;
+  min-width: 195px;
+  background: rgba(18, 12, 11, 0.96);
+  border: 1px solid rgba(195, 155, 113, 0.4);
+  border-radius: 1.2rem;
+  padding: 0.6rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.65);
+  backdrop-filter: blur(12px);
+  z-index: 1200;
+}
+.flavor-menu.hidden {
+  display: none;
+}
+.flavor-option {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  width: 100%;
+  padding: 0.75rem 1rem;
+  border-radius: 0.8rem;
+  background: transparent;
+  color: #f3e8dc;
+  font-size: 1.35rem;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.18s ease, color 0.18s ease;
+}
+.flavor-option:hover {
+  background: rgba(195, 155, 113, 0.16);
+  color: #fff;
+}
+.flavor-option.active {
+  background: rgba(195, 155, 113, 0.26);
+  color: var(--main-color);
+  font-weight: 700;
+}
+
 .lang-btn{
   display: inline-flex;
   align-items: center;
@@ -471,7 +554,90 @@ body.no-scroll .scroll-rail {
 
 /* mobile: deixa o botão mais “compacto” */
 @media (max-width: 991px){
-  .lang-btn{ padding: .7rem 1rem; }
+  /* Coffee flavor picker (desktop only) */
+.flavor-picker {
+  position: relative;
+  display: none;
+}
+body.has-coffee-cursor .flavor-picker {
+  display: inline-flex;
+  align-items: center;
+}
+@media (max-width: 900px) {
+  .flavor-picker {
+    display: none !important;
+  }
+}
+.flavor-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.75rem 1.1rem;
+  border-radius: 2rem;
+  background: rgba(0, 0, 0, 0.28);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: #fff;
+  cursor: pointer;
+  font-size: 1.4rem;
+  transition: 0.2s ease;
+}
+.flavor-btn:hover {
+  border-color: var(--main-color);
+  box-shadow: 0 0 10px rgba(195, 155, 113, 0.28);
+}
+.flavor-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(255, 255, 255, 0.75);
+  background: #5c2f1b;
+  flex-shrink: 0;
+}
+.flavor-menu {
+  position: absolute;
+  top: calc(100% + 0.9rem);
+  right: 0;
+  min-width: 195px;
+  background: rgba(18, 12, 11, 0.96);
+  border: 1px solid rgba(195, 155, 113, 0.4);
+  border-radius: 1.2rem;
+  padding: 0.6rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.65);
+  backdrop-filter: blur(12px);
+  z-index: 1200;
+}
+.flavor-menu.hidden {
+  display: none;
+}
+.flavor-option {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  width: 100%;
+  padding: 0.75rem 1rem;
+  border-radius: 0.8rem;
+  background: transparent;
+  color: #f3e8dc;
+  font-size: 1.35rem;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.18s ease, color 0.18s ease;
+}
+.flavor-option:hover {
+  background: rgba(195, 155, 113, 0.16);
+  color: #fff;
+}
+.flavor-option.active {
+  background: rgba(195, 155, 113, 0.26);
+  color: var(--main-color);
+  font-weight: 700;
+}
+
+.lang-btn{ padding: .7rem 1rem; }
 }
 
 /* ações no header (botão + hamburger) */

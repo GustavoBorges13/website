@@ -36,6 +36,14 @@
     </nav>
 
     <div class="header-actions">
+        <div class="flavor-picker" id="coffeeFlavorPicker">
+          <button id="coffeeFlavorBtn" class="flavor-btn" type="button" aria-haspopup="true" aria-expanded="false" aria-label="Coffee flavor" title="Coffee flavor">
+            <span class="flavor-dot" id="coffeeFlavorDot"></span>
+            <i class="fa-solid fa-mug-saucer"></i>
+          </button>
+          <div class="flavor-menu hidden" id="coffeeFlavorMenu" role="menu"></div>
+        </div>
+
         <button id="langToggle" class="lang-btn lang-btn--header" type="button" aria-label="Change language">
         <span class="lang-flag" aria-hidden="true">🇺🇸</span>
         <span class="lang-label">EN</span>
@@ -341,6 +349,7 @@
   <script src="js/data.js"></script>
   <script src="js/script.js"></script>
   <script src="js/ambient-bg.js"></script>
+  <script src="js/coffee-pour.js"></script>
   <script src="js/coffee-cursor.js"></script>
   <script src="js/footer-conveyor.js"></script>
 </body>

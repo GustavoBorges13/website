@@ -1,6 +1,7 @@
 /* js/coffee-cursor.js
  * Centered cartoon coffee mug cursor with 2D liquid slosh,
- * spill droplets on fast movement, rising steam, and white animated hover ring.
+ * spill droplets on fast movement, rising steam, brown arrow over clickables,
+ * and tilted pouring stream when hovering Contact form inputs.
  */
 (() => {
   const isTouchOnly =
@@ -9,6 +10,23 @@
     !window.matchMedia("(any-pointer: fine)").matches;
   const prefersReduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   if (isTouchOnly || prefersReduced) return;
+
+  const FALLBACK_FLAVORS = {
+    espresso: { liquidTop: "#5c2f1b", liquidBot: "#24110a", crema: "#C39B71" },
+    caramel: { liquidTop: "#c88a4b", liquidBot: "#7d4b20", crema: "#f5dec0" },
+    matcha: { liquidTop: "#6ca652", liquidBot: "#2d5721", crema: "#d2ebb8" },
+    galaxy: { liquidTop: "#6366f1", liquidBot: "#262266", crema: "#c7d2fe" },
+    berry: { liquidTop: "#be4b68", liquidBot: "#6b1b32", crema: "#fbcfe8" },
+  };
+
+  const getFlavor = () => {
+    if (window.__coffeeFlavor) return window.__coffeeFlavor;
+    try {
+      const id = localStorage.getItem("coffee_flavor");
+      if (id && FALLBACK_FLAVORS[id]) return FALLBACK_FLAVORS[id];
+    } catch {}
+    return FALLBACK_FLAVORS.espresso;
+  };
 
   const canvas = document.createElement("canvas");
   canvas.id = "coffee-cursor-canvas";
@@ -42,9 +60,11 @@
 
   let visible = false;
   let hoveringInteractive = false;
+  let hoveringContactInput = false;
   let nearRail = false;
   let hoverProgress = 0;
   let arrowModeProgress = 0;
+  let pourProgress = 0;
   let hoverSpin = 0;
 
   let mx = width * 0.5;
@@ -52,7 +72,6 @@
   let prevMx = mx;
   let prevMy = my;
 
-  // Mug centered on pointer with tight snappy spring
   let cx = mx;
   let cy = my;
   let cvx = 0;
@@ -62,7 +81,6 @@
   let squash = 0;
   let squashVel = 0;
 
-  // Coffee liquid slosh oscillator
   let liquidAngle = 0;
   let liquidVel = 0;
   let wavePhase = 0;
@@ -106,6 +124,7 @@
   };
 
   const spawnSplash = (x, y, dir, speed) => {
+    const fl = getFlavor();
     const count = Math.min(3, 1 + Math.floor(speed / 1200));
     for (let i = 0; i < count; i++) {
       if (drops.length > 28) break;
@@ -115,6 +134,8 @@
         vx: dir * (55 + Math.random() * 95) + cvx * 0.15,
         vy: -(75 + Math.random() * 95),
         r: 2.0 + Math.random() * 2.2,
+        color: fl.liquidTop,
+        rim: fl.crema,
         life: 0,
         maxLife: 0.5 + Math.random() * 0.25,
       });
@@ -127,7 +148,9 @@
     my = e.clientY;
     const t = e.target;
     const overConveyor = !!(t && t.closest && t.closest(".conveyor-item"));
-    hoveringInteractive = !overConveyor && !window.__coffeeDragging && !!(t && t.closest && t.closest(CLICKABLE_SEL));
+    const overInput = !!(t && t.closest && t.closest("#contact input, #contact textarea"));
+    hoveringContactInput = !window.__coffeeDragging && overInput;
+    hoveringInteractive = !overConveyor && !overInput && !window.__coffeeDragging && !!(t && t.closest && t.closest(CLICKABLE_SEL));
     nearRail = !window.__coffeeDragging && checkRailProximity(mx, my);
   };
 
@@ -144,8 +167,43 @@
   document.addEventListener("mouseleave", () => {
     visible = false;
     nearRail = false;
+    hoveringContactInput = false;
     document.getElementById("scrollRail")?.classList.remove("is-near");
   });
+
+  const drawHoverRing = () => {
+    if (hoverProgress <= 0.01) return;
+
+    const pulse = 1 + Math.sin(hoverSpin * 2.6) * 0.07;
+    const baseR = (21 + hoverProgress * 8) * pulse;
+
+    ctx.save();
+    ctx.translate(mx, my);
+
+    ctx.beginPath();
+    ctx.arc(0, 0, baseR, 0, Math.PI * 2);
+    ctx.strokeStyle = `rgba(255, 252, 247, ${(0.85 * hoverProgress).toFixed(3)})`;
+    ctx.lineWidth = 2.2;
+    ctx.shadowColor = "rgba(255, 255, 255, 0.7)";
+    ctx.shadowBlur = 12 * hoverProgress;
+    ctx.stroke();
+
+    ctx.shadowBlur = 0;
+    ctx.beginPath();
+    ctx.arc(0, 0, baseR, 0, Math.PI * 2);
+    ctx.fillStyle = `rgba(255, 250, 245, ${(0.09 * hoverProgress).toFixed(3)})`;
+    ctx.fill();
+
+    ctx.rotate(hoverSpin);
+    ctx.setLineDash([7, 7]);
+    ctx.beginPath();
+    ctx.arc(0, 0, baseR + 5.5, 0, Math.PI * 2);
+    ctx.strokeStyle = `rgba(255, 255, 255, ${(0.55 * hoverProgress).toFixed(3)})`;
+    ctx.lineWidth = 1.4;
+    ctx.stroke();
+
+    ctx.restore();
+  };
 
   const drawArrowCursor = () => {
     if (arrowModeProgress <= 0.02) return;
@@ -155,7 +213,6 @@
     const scale = 0.78 + arrowModeProgress * 0.28;
     ctx.scale(scale, scale);
 
-    // Subtle animated halo around pointer tip when hovering clickable elements
     if (hoveringInteractive) {
       const pulse = 1 + Math.sin(hoverSpin * 2.4) * 0.08;
       const r = 16 * pulse;
@@ -168,7 +225,6 @@
       ctx.stroke();
     }
 
-    // Crisp brown/crema cartoon arrow pointer
     ctx.beginPath();
     ctx.moveTo(0, 0);
     ctx.lineTo(15, 11);
@@ -188,57 +244,71 @@
     ctx.restore();
   };
 
-  const drawHoverRing = () => {
-    if (hoverProgress <= 0.01) return;
-
-    const pulse = 1 + Math.sin(hoverSpin * 2.6) * 0.07;
-    const baseR = (21 + hoverProgress * 8) * pulse;
+  const drawPourStream = (rimX, rimY, fl) => {
+    if (pourProgress <= 0.15) return;
+    const len = 24 * pourProgress;
+    const sway = Math.sin(wavePhase * 1.9) * 1.6;
 
     ctx.save();
-    ctx.translate(mx, my);
+    ctx.globalAlpha = Math.min(1, (pourProgress - 0.1) * 1.15);
 
-    // Outer white glow ring
-    ctx.beginPath();
-    ctx.arc(0, 0, baseR, 0, Math.PI * 2);
-    ctx.strokeStyle = `rgba(255, 252, 247, ${(0.85 * hoverProgress).toFixed(3)})`;
-    ctx.lineWidth = 2.2;
-    ctx.shadowColor = "rgba(255, 255, 255, 0.7)";
-    ctx.shadowBlur = 12 * hoverProgress;
-    ctx.stroke();
+    const streamGrad = ctx.createLinearGradient(rimX, rimY, rimX - 4, rimY + len);
+    streamGrad.addColorStop(0, fl.crema);
+    streamGrad.addColorStop(0.25, fl.liquidTop);
+    streamGrad.addColorStop(1, fl.liquidBot);
 
-    // Soft translucent inner white fill
-    ctx.shadowBlur = 0;
     ctx.beginPath();
-    ctx.arc(0, 0, baseR, 0, Math.PI * 2);
-    ctx.fillStyle = `rgba(255, 250, 245, ${(0.09 * hoverProgress).toFixed(3)})`;
+    ctx.moveTo(rimX - 2.4, rimY);
+    ctx.quadraticCurveTo(rimX - 3 + sway, rimY + len * 0.55, rimX - 4.5 + sway, rimY + len);
+    ctx.lineTo(rimX + 0.8 + sway, rimY + len);
+    ctx.quadraticCurveTo(rimX + 1.5 + sway, rimY + len * 0.55, rimX + 2.2, rimY);
+    ctx.closePath();
+    ctx.fillStyle = streamGrad;
     ctx.fill();
 
-    // Animated rotating dashed white accent arcs
-    ctx.rotate(hoverSpin);
-    ctx.setLineDash([7, 7]);
+    // Small splash droplet at stream tip
+    const dropR = 1.6 + Math.abs(Math.sin(wavePhase * 2.5)) * 1.1;
     ctx.beginPath();
-    ctx.arc(0, 0, baseR + 5.5, 0, Math.PI * 2);
-    ctx.strokeStyle = `rgba(255, 255, 255, ${(0.55 * hoverProgress).toFixed(3)})`;
-    ctx.lineWidth = 1.4;
-    ctx.stroke();
+    ctx.arc(rimX - 1.8 + sway, rimY + len + 2, dropR, 0, Math.PI * 2);
+    ctx.fillStyle = fl.crema;
+    ctx.fill();
 
     ctx.restore();
   };
 
   const drawCartoonMug = () => {
+    const fl = getFlavor();
     const hoverScale = 1 + hoverProgress * 0.08;
     const sx = (1 + squash) * hoverScale;
     const sy = (1 - squash * 0.85) * hoverScale;
 
+    // Tilt left when pouring onto Contact inputs
+    const pourTilt = -0.74 * pourProgress;
+    const totalAngle = cupAngle + pourTilt;
+    const mugTopY = -13;
+    const mugHalfW = 14;
+
+    // Compute world position of left rim lip for the pouring liquid stream
+    const lipLocalX = -mugHalfW + 1.5;
+    const lipLocalY = mugTopY + 1;
+    const cosA = Math.cos(totalAngle);
+    const sinA = Math.sin(totalAngle);
+    const rimWorldX = cx + (lipLocalX * cosA - lipLocalY * sinA) * sx;
+    const rimWorldY = cy + (lipLocalX * sinA + lipLocalY * cosA) * sy;
+
+    if (pourProgress > 0.15) {
+      drawPourStream(rimWorldX, rimWorldY, fl);
+    }
+
     ctx.save();
-    ctx.translate(cx, cy);
-    ctx.rotate(cupAngle);
+    ctx.translate(cx, cy - pourProgress * 8);
+    ctx.rotate(totalAngle);
     ctx.scale(sx, sy);
 
     const strokeCol = "#140b09";
     const mugW = 28;
     const mugH = 26;
-    const topY = -13;
+    const topY = mugTopY;
     const botY = topY + mugH;
 
     // Handle (right side)
@@ -251,7 +321,7 @@
     ctx.strokeStyle = hoverProgress > 0.2 ? "#fff8f0" : "#e8d6c3";
     ctx.stroke();
 
-    // Inner cup cavity (clipped for liquid sloshing)
+    // Inner cup cavity
     ctx.save();
     ctx.beginPath();
     ctx.moveTo(-mugW / 2 + 2, topY + 2);
@@ -261,21 +331,19 @@
     ctx.closePath();
     ctx.clip();
 
-    // Ceramic interior backdrop
     ctx.fillStyle = "#2b1c17";
     ctx.fillRect(-20, topY, 40, 35);
 
-    // Coffee liquid with dynamic slosh angle & surface wave
     ctx.save();
     ctx.translate(0, topY + 10);
-    ctx.rotate(liquidAngle - cupAngle * 0.65);
+    ctx.rotate(liquidAngle - totalAngle * 0.55);
 
     const waveAmp = Math.min(4.2, Math.abs(liquidVel) * 0.35 + 0.8);
     const wy = Math.sin(wavePhase) * waveAmp;
 
     const grad = ctx.createLinearGradient(0, -4, 0, 22);
-    grad.addColorStop(0, "#5c2f1b");
-    grad.addColorStop(1, "#24110a");
+    grad.addColorStop(0, fl.liquidTop);
+    grad.addColorStop(1, fl.liquidBot);
     ctx.beginPath();
     ctx.moveTo(-26, wy);
     ctx.quadraticCurveTo(-8, -wy, 0, wy * 0.5);
@@ -286,13 +354,12 @@
     ctx.fillStyle = grad;
     ctx.fill();
 
-    // Crema foam top ribbon
     ctx.beginPath();
     ctx.moveTo(-26, wy);
     ctx.quadraticCurveTo(-8, -wy, 0, wy * 0.5);
     ctx.quadraticCurveTo(10, wy * 1.4, 26, -wy);
     ctx.lineWidth = 2.8;
-    ctx.strokeStyle = "#C39B71";
+    ctx.strokeStyle = fl.crema;
     ctx.stroke();
 
     ctx.restore();
@@ -311,7 +378,6 @@
     ctx.strokeStyle = hoverProgress > 0.2 ? "#ffffff" : "#f2e3d2";
     ctx.stroke();
 
-    // Subtle cartoon glass highlight
     ctx.beginPath();
     ctx.moveTo(-mugW / 2 + 4.5, topY + 5);
     ctx.lineTo(-mugW / 2 + 5.5, botY - 6);
@@ -320,7 +386,6 @@
     ctx.strokeStyle = "rgba(255, 255, 255, 0.45)";
     ctx.stroke();
 
-    // Top rim highlight
     ctx.beginPath();
     ctx.ellipse(0, topY, mugW / 2, 3.2, 0, 0, Math.PI * 2);
     ctx.strokeStyle = hoverProgress > 0.2 ? "#ffffff" : "#f2e3d2";
@@ -343,14 +408,14 @@
     prevMy = my;
     const speed = Math.hypot(mvx, mvy);
 
-    // Smoothly morph between coffee mug and brown arrow over clickable items or scroll rail
     const targetHover = hoveringInteractive ? 1 : 0;
     hoverProgress += (targetHover - hoverProgress) * Math.min(1, dt * 14);
     const targetArrow = (hoveringInteractive || nearRail) ? 1 : 0;
     arrowModeProgress += (targetArrow - arrowModeProgress) * Math.min(1, dt * 18);
+    const targetPour = hoveringContactInput ? 1 : 0;
+    pourProgress += (targetPour - pourProgress) * Math.min(1, dt * 12);
     hoverSpin += dt * (hoveringInteractive ? 2.4 : 0.8);
 
-    // Center mug tightly on cursor (mx, my)
     const springK = 380;
     const springDamp = 24;
     const ax = (mx - cx) * springK - cvx * springDamp;
@@ -360,23 +425,19 @@
     cx += cvx * dt;
     cy += cvy * dt;
 
-    // Cartoon tilt into motion
     const targetCupAngle = Math.max(-0.42, Math.min(0.42, cvx * 0.00055));
     cupAngleVel += ((targetCupAngle - cupAngle) * 150 - cupAngleVel * 14) * dt;
     cupAngle += cupAngleVel * dt;
 
-    // Cartoon squash & stretch
     const targetSquash = Math.max(-0.14, Math.min(0.14, (Math.abs(cvx) - Math.abs(cvy)) * 0.00012));
     squashVel += ((targetSquash - squash) * 180 - squashVel * 13) * dt;
     squash += squashVel * dt;
 
-    // Liquid slosh driven by horizontal acceleration & velocity lag
     const sloshForce = -ax * 0.00018 + (mvx - cvx) * 0.00045;
     liquidVel += (sloshForce * 60 - liquidAngle * 55 - liquidVel * 4.5) * dt;
     liquidAngle = Math.max(-0.75, Math.min(0.75, liquidAngle + liquidVel * dt));
     wavePhase += dt * (4.5 + Math.min(10, speed * 0.005));
 
-    // Spill droplets if shaken quickly
     spillCooldown = Math.max(0, spillCooldown - dt);
     if (visible && (Math.abs(liquidAngle) > 0.36 || speed > 1350) && spillCooldown <= 0) {
       const dir = liquidAngle >= 0 ? 1 : -1;
@@ -384,14 +445,12 @@
       spillCooldown = 0.09;
     }
 
-    // Ambient rising steam
     steamTimer += dt;
     if (visible && steamTimer > 0.14) {
       steamTimer = 0;
       spawnSteam(cx, cy - 8, 1, 1);
     }
 
-    // Draw steam
     for (let i = steam.length - 1; i >= 0; i--) {
       const s = steam[i];
       s.life += dt;
@@ -409,7 +468,6 @@
       ctx.fill();
     }
 
-    // Draw spilled coffee droplets
     for (let i = drops.length - 1; i >= 0; i--) {
       const d = drops[i];
       d.life += dt;
@@ -421,13 +479,16 @@
       d.x += d.vx * dt;
       d.y += d.vy * dt;
       const alpha = 1 - d.life / d.maxLife;
+      ctx.save();
+      ctx.globalAlpha = alpha;
       ctx.beginPath();
       ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2);
-      ctx.fillStyle = `rgba(92, 47, 27, ${alpha.toFixed(3)})`;
+      ctx.fillStyle = d.color;
       ctx.fill();
-      ctx.strokeStyle = `rgba(195, 155, 113, ${(alpha * 0.7).toFixed(3)})`;
+      ctx.strokeStyle = d.rim;
       ctx.lineWidth = 0.8;
       ctx.stroke();
+      ctx.restore();
     }
 
     if (visible) {

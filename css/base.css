@@ -123,6 +123,10 @@ body::-webkit-scrollbar,
     body.has-coffee-cursor select {
         cursor: text !important;
     }
+    body.has-coffee-cursor #contact input,
+    body.has-coffee-cursor #contact textarea {
+        cursor: none !important;
+    }
     body.has-coffee-cursor.is-dragging-toy,
     body.has-coffee-cursor.is-dragging-toy * {
         cursor: none !important;
