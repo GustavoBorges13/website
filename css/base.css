@@ -104,18 +104,14 @@ body::-webkit-scrollbar,
 }
 
 /* Custom cartoon coffee cursor (only active when JS detects non-touch desktop) */
-body.has-coffee-cursor,
-body.has-coffee-cursor *,
-body.has-coffee-cursor *:hover,
-body.has-coffee-cursor *:active {
+html.has-coffee-cursor,
+html.has-coffee-cursor body,
+html.has-coffee-cursor *,
+html.has-coffee-cursor *:hover,
+html.has-coffee-cursor *:active {
     cursor: none !important;
 }
-body.has-coffee-cursor.is-dragging-toy,
-body.has-coffee-cursor.is-dragging-toy * {
-    cursor: none !important;
-}
-body.is-dragging-toy,
-body.is-dragging-toy * {
+html.is-dragging-toy body * {
     pointer-events: none !important;
     user-select: none !important;
     -webkit-user-select: none !important;

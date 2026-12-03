@@ -34,6 +34,8 @@
     el.title = def.label;
     el.setAttribute("role", "button");
     el.setAttribute("aria-label", def.label);
+    el.setAttribute("draggable", "false");
+    el.addEventListener("dragstart", (e) => e.preventDefault());
     el.innerHTML = `<i class="${def.icon}"></i>${def.isCoffee ? '<span class="coffee-badge-tag">418</span>' : ""}`;
     return el;
   };
@@ -42,6 +44,7 @@
     if (transitioning) return;
     transitioning = true;
     window.__coffeeDragging = false;
+    document.documentElement.classList.remove("is-dragging-toy");
     document.body.classList.remove("is-dragging-toy");
 
     const vw = window.innerWidth;
@@ -217,6 +220,7 @@
       activeDrag = true;
       proj.classList.add("is-held-air");
       window.__coffeeDragging = true;
+      document.documentElement.classList.add("is-dragging-toy");
       document.body.classList.add("is-dragging-toy");
 
       const rect = proj.getBoundingClientRect();
@@ -240,6 +244,7 @@
         window.removeEventListener("pointerup", onUp);
         window.removeEventListener("pointercancel", onUp);
         window.__coffeeDragging = false;
+        document.documentElement.classList.remove("is-dragging-toy");
         document.body.classList.remove("is-dragging-toy");
         proj.classList.remove("is-held-air");
       };

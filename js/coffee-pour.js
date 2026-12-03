@@ -22,21 +22,21 @@
       id: "caramel",
       nameEn: "Caramel Latte",
       namePt: "Caramelo Latte",
-      liquidTop: "#c88a4b",
-      liquidBot: "#7d4b20",
+      liquidTop: "#ad7035",
+      liquidBot: "#633a16",
       crema: "#f5dec0",
-      textOnLiquid: "#120a06",
-      placeholderOnLiquid: "rgba(18, 10, 6, 0.78)",
+      textOnLiquid: "#ffffff",
+      placeholderOnLiquid: "rgba(255, 255, 255, 0.92)",
     },
     matcha: {
       id: "matcha",
       nameEn: "Matcha Latte",
       namePt: "Matcha Latte",
-      liquidTop: "#6ca652",
-      liquidBot: "#2d5721",
+      liquidTop: "#4f8a3b",
+      liquidBot: "#224518",
       crema: "#d2ebb8",
-      textOnLiquid: "#0a1707",
-      placeholderOnLiquid: "rgba(10, 23, 7, 0.78)",
+      textOnLiquid: "#ffffff",
+      placeholderOnLiquid: "rgba(255, 255, 255, 0.92)",
     },
     galaxy: {
       id: "galaxy",
@@ -210,29 +210,37 @@
   resize();
   window.addEventListener("resize", resize);
 
-  let pointerX = 0;
-  let pointerY = 0;
+  let pointerX = -9999;
+  let pointerY = -9999;
+  let pointerInside = false;
   let activeField = null;
 
+  const findHoveredField = () => {
+    if (!pointerInside || window.__coffeeDragging || window.innerWidth <= 900) return null;
+    for (const f of fields) {
+      const r = f.wrap.getBoundingClientRect();
+      if (pointerX >= r.left && pointerX <= r.right && pointerY >= r.top && pointerY <= r.bottom) {
+        f.pourHitXRatio = Math.max(0.08, Math.min(0.92, (pointerX - r.left) / Math.max(1, r.width)));
+        return f;
+      }
+    }
+    return null;
+  };
+
   const updateHover = (e) => {
+    pointerInside = true;
     pointerX = e.clientX;
     pointerY = e.clientY;
-    if (window.__coffeeDragging || window.innerWidth <= 900) {
-      activeField = null;
-      return;
-    }
-    const el = e.target && e.target.closest ? e.target.closest("#contact input, #contact textarea") : null;
-    activeField = fields.find((f) => f.input === el) || null;
-    if (activeField) {
-      const r = activeField.wrap.getBoundingClientRect();
-      activeField.pourHitXRatio = Math.max(0.08, Math.min(0.92, (pointerX - r.left) / Math.max(1, r.width)));
-    }
+    activeField = findHoveredField();
+    window.__hoveringContactField = !!activeField;
   };
 
   window.addEventListener("pointermove", updateHover, { passive: true });
   window.addEventListener("mousemove", updateHover, { passive: true });
   document.addEventListener("mouseleave", () => {
+    pointerInside = false;
     activeField = null;
+    window.__hoveringContactField = false;
     window.__pourTargetSurfaceY = null;
   });
 
@@ -345,6 +353,10 @@
     const fl = currentFlavor;
     const footerTop = footerEl ? footerEl.getBoundingClientRect().top : vh;
 
+    // Re-evaluate hovered field every frame so scrolling or resizing stays 100% in sync
+    activeField = findHoveredField();
+    window.__hoveringContactField = !!activeField;
+
     leakCtx.clearRect(0, 0, vw, vh);
     let nextSurfaceY = null;
 
@@ -357,7 +369,7 @@
       if (isPouring) {
         f.pouring = true;
         f.idleBelowMin = 0;
-        const rate = f.isTextarea ? 0.24 : 0.34;
+        const rate = f.isTextarea ? 0.28 : 0.34;
         f.fill = Math.min(0.96, f.fill + rate * dt);
         f.sloshVel += (Math.sin(now * 0.015) * 1.4 - f.slosh * 18 - f.sloshVel * 3.5) * dt;
         // Publish surface Y so cursor pour stream meets the rising surface cleanly
@@ -370,40 +382,38 @@
       // --- Crack & Hole Lifecycle ---
       const activeHoles = f.cracks.filter((c) => {
         if (c.stage < 3) return false;
-        // Side hole only leaks while liquid level is at or above that hole's height
+        if (c.kind === "bottom") return f.fill > 0;
         const holeFillLevel = 1 - c.yRatio;
         return f.fill >= holeFillLevel + 0.01;
       });
 
-      if (f.fill < MIN_FILL_FOR_CRACK) {
-        // Below minimum: no cracks; after short pause, gently empty/reset if not pouring
+      const hasBrokenBottomHole = activeHoles.some((c) => c.kind === "bottom");
+
+      // Liquid drains whenever there is at least one active open hole (even below MIN_FILL_FOR_CRACK!)
+      if (activeHoles.length > 0 && f.fill > 0) {
+        const perHoleRate = f.isTextarea ? 0.028 : 0.035;
+        f.fill = Math.max(0, f.fill - activeHoles.length * perHoleRate * dt);
+      }
+
+      if (f.fill <= 0.004) {
+        f.fill = 0;
+        f.cracks = [];
+        f.sidesTriggered = false;
+        f.fullDuration = 0;
+        f.timeSinceCrack = 0;
+        f.idleBelowMin = 0;
+      } else if (f.fill < MIN_FILL_FOR_CRACK) {
         f.fullDuration = 0;
         f.timeSinceCrack = 0;
         f.sidesTriggered = false;
-        if (!isPouring && f.fill > 0) {
+        // If no open bottom hole exists below minimum, reset gently after short idle
+        if (!hasBrokenBottomHole && !isPouring) {
           f.idleBelowMin += dt;
           if (f.idleBelowMin > 1.6) {
             f.fill = Math.max(0, f.fill - 0.14 * dt);
           }
         }
-        if (f.fill <= 0.005) {
-          f.fill = 0;
-          f.cracks = [];
-        }
       } else {
-        // Above minimum: liquid ONLY drops if there are open holes!
-        if (activeHoles.length > 0) {
-          const perHoleRate = f.isTextarea ? 0.022 : 0.032;
-          f.fill = Math.max(0, f.fill - activeHoles.length * perHoleRate * dt);
-          if (f.fill <= 0.005) {
-            f.fill = 0;
-            f.cracks = [];
-            f.sidesTriggered = false;
-            f.fullDuration = 0;
-            f.timeSinceCrack = 0;
-          }
-        }
-
         // Evolve existing cracks: stage 1 -> stage 2 -> stage 3 (broken hole)
         for (const c of f.cracks) {
           c.age += dt;
@@ -420,7 +430,6 @@
         const maxBottomCracks = f.isTextarea ? 3 : 2;
 
         if (bottomCracks < maxBottomCracks) {
-          // Low probability per second rising with fill; guaranteed by maxWait (~6.5s at >=45% fill, ~9s lower)
           const probPerSec = 0.04 + f.fill * 0.24;
           const maxWait = f.fill >= 0.45 ? 5.8 : 8.8;
           const needTextareaMidExtra = f.isTextarea && f.fill >= 0.50 && bottomCracks < 2 && f.timeSinceCrack > 3.2;
@@ -431,7 +440,7 @@
           }
         }
 
-        // Full-fill side blowout within 1.8 - 2.6 seconds max (mandatory for textarea, also supported on inputs)
+        // Full-fill side blowout within 1.8 - 2.4 seconds max
         if (f.fill >= 0.90) {
           f.fullDuration += dt;
           if (!f.sidesTriggered) {

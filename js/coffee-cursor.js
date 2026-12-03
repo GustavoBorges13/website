@@ -13,8 +13,8 @@
 
   const FALLBACK_FLAVORS = {
     espresso: { liquidTop: "#5c2f1b", liquidBot: "#24110a", crema: "#C39B71" },
-    caramel: { liquidTop: "#c88a4b", liquidBot: "#7d4b20", crema: "#f5dec0" },
-    matcha: { liquidTop: "#6ca652", liquidBot: "#2d5721", crema: "#d2ebb8" },
+    caramel: { liquidTop: "#ad7035", liquidBot: "#633a16", crema: "#f5dec0" },
+    matcha: { liquidTop: "#4f8a3b", liquidBot: "#224518", crema: "#d2ebb8" },
     galaxy: { liquidTop: "#6366f1", liquidBot: "#262266", crema: "#c7d2fe" },
     berry: { liquidTop: "#be4b68", liquidBot: "#6b1b32", crema: "#fbcfe8" },
   };
@@ -40,6 +40,7 @@
     zIndex: "10050",
   });
   document.body.appendChild(canvas);
+  document.documentElement.classList.add("has-coffee-cursor");
   document.body.classList.add("has-coffee-cursor");
 
   const ctx = canvas.getContext("2d");
@@ -148,7 +149,7 @@
     my = e.clientY;
     const t = e.target;
     const overConveyor = !!(t && t.closest && t.closest(".conveyor-item"));
-    const overInput = !!(t && t.closest && t.closest("#contact input, #contact textarea"));
+    const overInput = !!window.__hoveringContactField || !!(t && t.closest && t.closest("#contact input, #contact textarea"));
     hoveringContactInput = !window.__coffeeDragging && overInput;
     hoveringInteractive = !overConveyor && !overInput && !window.__coffeeDragging && !!(t && t.closest && t.closest(CLICKABLE_SEL));
     nearRail = !window.__coffeeDragging && checkRailProximity(mx, my);

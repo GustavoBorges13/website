@@ -1191,6 +1191,7 @@ const ProfileEgg = (() => {
       clearTimeout(restoreTimer);
       dragging = true;
       window.__coffeeDragging = true;
+      document.documentElement.classList.add("is-dragging-toy");
       document.body.classList.add("is-dragging-toy");
       suppressClick = false;
 
@@ -1248,6 +1249,7 @@ const ProfileEgg = (() => {
         window.removeEventListener("pointercancel", onUp);
         dragging = false;
         window.__coffeeDragging = false;
+        document.documentElement.classList.remove("is-dragging-toy");
         document.body.classList.remove("is-dragging-toy");
 
         const throwDist = Math.hypot(px - rect.left, py - rect.top);
@@ -1347,6 +1349,7 @@ const ProfileEgg = (() => {
 
   const init = () => {
     if (!wrap) return;
+    wrap.addEventListener("dragstart", (e) => e.preventDefault());
     bindDragThrow();
     wrap.addEventListener("click", handleClick);
     wrap.addEventListener("keydown", (e) => {
