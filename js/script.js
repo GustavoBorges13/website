@@ -1189,90 +1189,41 @@ const ProfileEgg = (() => {
       if (!hatched || dragging || !activeEggAsset) return;
       e.preventDefault();
       clearTimeout(restoreTimer);
-      dragging = true;
-      window.__coffeeDragging = true;
-      document.documentElement.classList.add("is-dragging-toy");
-      document.body.classList.add("is-dragging-toy");
       suppressClick = false;
 
-      const rect = penguinBox.getBoundingClientRect();
-      const size = rect.width;
-      const offsetX = e.clientX - rect.left;
-      const offsetY = e.clientY - rect.top;
+      const originRect = penguinBox.getBoundingClientRect();
+      const size = originRect.width;
 
       const proj = document.createElement("div");
       proj.className = "egg-projectile";
       proj.style.width = `${size}px`;
       proj.style.height = `${size}px`;
-      proj.style.left = `${rect.left}px`;
-      proj.style.top = `${rect.top}px`;
-      proj.innerHTML = `<img src="${activeEggAsset.src}" alt="${activeEggAsset.label}" />`;
+      proj.style.left = `${originRect.left}px`;
+      proj.style.top = `${originRect.top}px`;
+      proj.innerHTML = `<img src="${activeEggAsset.src}" alt="${activeEggAsset.label}" draggable="false" />`;
+      proj.addEventListener("dragstart", (ev) => ev.preventDefault());
       document.body.appendChild(proj);
 
       penguinBox.style.visibility = "hidden";
 
-      let px = rect.left;
-      let py = rect.top;
-      let vx = 0;
-      let vy = 0;
-      let lastX = e.clientX;
-      let lastY = e.clientY;
-      let lastT = performance.now();
-      let movedDist = 0;
+      let px = originRect.left;
+      let py = originRect.top;
+      let rot = 0;
+      let fallRaf = 0;
+      let airborne = false;
 
-      const onMove = (ev) => {
-        const now = performance.now();
-        const dt = Math.max(0.008, (now - lastT) / 1000);
-        const dx = ev.clientX - lastX;
-        const dy = ev.clientY - lastY;
-        movedDist += Math.hypot(dx, dy);
-        if (movedDist > 8) suppressClick = true;
-
-        vx = vx * 0.4 + (dx / dt) * 0.6;
-        vy = vy * 0.4 + (dy / dt) * 0.6;
-
-        px = ev.clientX - offsetX;
-        py = ev.clientY - offsetY;
-        const tilt = Math.max(-22, Math.min(22, vx * 0.015));
-        proj.style.left = `${px}px`;
-        proj.style.top = `${py}px`;
-        proj.style.transform = `rotate(${tilt.toFixed(1)}deg) scale(1.04)`;
-
-        lastX = ev.clientX;
-        lastY = ev.clientY;
-        lastT = now;
-      };
-
-      const onUp = () => {
-        window.removeEventListener("pointermove", onMove);
-        window.removeEventListener("pointerup", onUp);
-        window.removeEventListener("pointercancel", onUp);
-        dragging = false;
-        window.__coffeeDragging = false;
-        document.documentElement.classList.remove("is-dragging-toy");
-        document.body.classList.remove("is-dragging-toy");
-
-        const throwDist = Math.hypot(px - rect.left, py - rect.top);
-        const throwSpeed = Math.hypot(vx, vy);
-
-        // If tapped gently without throwing, bounce and keep mascot
-        if (throwDist <= 65 && throwSpeed < 240) {
-          proj.remove();
-          penguinBox.style.visibility = "";
-          triggerAnim("egg-pop");
-          scheduleRestore();
-          return;
-        }
-
-        // Launch into gravity free-fall toward the void/limbo
-        let rot = 0;
+      const startProjFall = (vxInit, vyInit) => {
+        airborne = true;
+        let vx = vxInit;
+        let vy = vyInit;
         const spin = Math.max(-420, Math.min(420, vx * 0.35 + (Math.random() - 0.5) * 140));
         let prev = performance.now();
 
         const step = (now) => {
+          if (dragging) return;
           const dt = Math.min(0.032, (now - prev) / 1000);
           prev = now;
-          vy += 1900 * dt;
+          vy += 1850 * dt;
           px += vx * dt;
           py += vy * dt;
           rot += spin * dt;
@@ -1283,23 +1234,94 @@ const ProfileEgg = (() => {
 
           const outOfBounds =
             py > window.innerHeight + size + 40 ||
-            py < -size - 160 ||
-            px < -size - 120 ||
-            px > window.innerWidth + 120;
+            py < -size - 520 ||
+            px < -size - 140 ||
+            px > window.innerWidth + 140;
 
           if (outOfBounds) {
             proj.remove();
             setTimeout(() => restoreAvatar(true), 2000);
             return;
           }
-          requestAnimationFrame(step);
+          fallRaf = requestAnimationFrame(step);
         };
-        requestAnimationFrame(step);
+        fallRaf = requestAnimationFrame(step);
       };
 
-      window.addEventListener("pointermove", onMove);
-      window.addEventListener("pointerup", onUp);
-      window.addEventListener("pointercancel", onUp);
+      const beginProjDrag = (evDown) => {
+        evDown.preventDefault();
+        evDown.stopPropagation();
+        cancelAnimationFrame(fallRaf);
+        dragging = true;
+        proj.classList.add("is-held-air");
+        window.__coffeeDragging = true;
+        document.documentElement.classList.add("is-dragging-toy");
+        document.body.classList.add("is-dragging-toy");
+
+        const offsetX = evDown.clientX - px;
+        const offsetY = evDown.clientY - py;
+        let vx = 0;
+        let vy = 0;
+        let lastX = evDown.clientX;
+        let lastY = evDown.clientY;
+        let lastT = performance.now();
+        let movedDist = 0;
+
+        const onMove = (ev) => {
+          const now = performance.now();
+          const dt = Math.max(0.008, (now - lastT) / 1000);
+          const dx = ev.clientX - lastX;
+          const dy = ev.clientY - lastY;
+          movedDist += Math.hypot(dx, dy);
+          if (movedDist > 8) suppressClick = true;
+
+          vx = vx * 0.4 + (dx / dt) * 0.6;
+          vy = vy * 0.4 + (dy / dt) * 0.6;
+
+          px = ev.clientX - offsetX;
+          py = ev.clientY - offsetY;
+          rot = Math.max(-22, Math.min(22, vx * 0.015));
+          proj.style.left = `${px}px`;
+          proj.style.top = `${py}px`;
+          proj.style.transform = `rotate(${rot.toFixed(1)}deg) scale(1.04)`;
+
+          lastX = ev.clientX;
+          lastY = ev.clientY;
+          lastT = now;
+        };
+
+        const onUp = () => {
+          window.removeEventListener("pointermove", onMove);
+          window.removeEventListener("pointerup", onUp);
+          window.removeEventListener("pointercancel", onUp);
+          dragging = false;
+          proj.classList.remove("is-held-air");
+          window.__coffeeDragging = false;
+          document.documentElement.classList.remove("is-dragging-toy");
+          document.body.classList.remove("is-dragging-toy");
+
+          const throwDist = Math.hypot(px - originRect.left, py - originRect.top);
+          const throwSpeed = Math.hypot(vx, vy);
+
+          // If tapped gently right on the original spot before going airborne, snap back to slot
+          if (!airborne && throwDist <= 65 && throwSpeed < 240) {
+            proj.remove();
+            penguinBox.style.visibility = "";
+            triggerAnim("egg-pop");
+            scheduleRestore();
+            return;
+          }
+
+          startProjFall(vx, vy);
+        };
+
+        window.addEventListener("pointermove", onMove);
+        window.addEventListener("pointerup", onUp);
+        window.addEventListener("pointercancel", onUp);
+      };
+
+      proj.addEventListener("pointerdown", beginProjDrag);
+      beginProjDrag(e);
     });
   };
 

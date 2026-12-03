@@ -139,9 +139,16 @@
   // --- 2. Pourable Contact Inputs, Evolving Cracks & Side Streams ---
   const MIN_FILL_FOR_CRACK = 0.14;
 
+  let textareaField = null;
+  let basketHintEl = null;
+  let basketHideTimer = null;
+  let basketFadeTimer = null;
+  const fillListeners = [];
+
   contactInputs.forEach((input) => {
+    const isTextarea = input.tagName === "TEXTAREA";
     const wrap = document.createElement("div");
-    wrap.className = "pour-field-wrap" + (input.tagName === "INPUT" ? " is-half" : "");
+    wrap.className = "pour-field-wrap" + (isTextarea ? " is-textarea" : " is-half");
     input.parentNode.insertBefore(wrap, input);
     wrap.appendChild(input);
 
@@ -150,13 +157,14 @@
     canvas.setAttribute("aria-hidden", "true");
     wrap.prepend(canvas);
 
-    fields.push({
+    const fieldObj = {
       input,
       wrap,
       canvas,
       ctx: canvas.getContext("2d"),
-      isTextarea: input.tagName === "TEXTAREA",
+      isTextarea,
       fill: 0,
+      prevNotifyFill: 0,
       slosh: 0,
       sloshVel: 0,
       phase: Math.random() * Math.PI * 2,
@@ -165,10 +173,64 @@
       timeSinceCrack: 0,
       fullDuration: 0,
       sidesTriggered: false,
-      cracks: [], // { kind: 'bottom'|'sideL'|'sideR', xRatio, yRatio, stage: 1|2|3, age, dropTimer, seed }
+      cracks: [],
       pourHitXRatio: 0.5,
-    });
+    };
+    fields.push(fieldObj);
+
+    if (isTextarea) {
+      textareaField = fieldObj;
+      const hint = document.createElement("div");
+      hint.className = "basket-hint";
+      hint.id = "basketHint";
+      hint.setAttribute("aria-hidden", "true");
+      wrap.appendChild(hint);
+      basketHintEl = hint;
+    }
   });
+
+  const syncBasketHintText = () => {
+    if (!basketHintEl) return;
+    const isPt = document.documentElement.lang === "pt-BR";
+    basketHintEl.innerHTML = isPt
+      ? '<i class="fa-solid fa-basketball"></i>Jogue o bloco dentro da cesta e divirta-se!'
+      : '<i class="fa-solid fa-basketball"></i>Toss the block into the basket &amp; have fun!';
+  };
+
+  window.__messageBasket = {
+    getRect: () => {
+      if (!textareaField || window.innerWidth <= 900) return null;
+      return textareaField.wrap.getBoundingClientRect();
+    },
+    getFill: () => (textareaField ? textareaField.fill : 0),
+    getSurfaceY: () => {
+      if (!textareaField) return 0;
+      const r = textareaField.wrap.getBoundingClientRect();
+      return r.top + r.height * (1 - textareaField.fill);
+    },
+    onFillChange: (cb) => {
+      if (typeof cb === "function") fillListeners.push(cb);
+    },
+    setHintVisible: (active) => {
+      if (!textareaField) return;
+      clearTimeout(basketHideTimer);
+      clearTimeout(basketFadeTimer);
+      if (active) {
+        syncBasketHintText();
+        textareaField.wrap.classList.remove("basket-fading");
+        textareaField.wrap.classList.add("basket-active");
+      } else {
+        // Keep visible 1s after release, then fade out slowly
+        basketHideTimer = setTimeout(() => {
+          textareaField.wrap.classList.add("basket-fading");
+          textareaField.wrap.classList.remove("basket-active");
+          basketFadeTimer = setTimeout(() => {
+            textareaField.wrap.classList.remove("basket-fading");
+          }, 750);
+        }, 1000);
+      }
+    },
+  };
 
   updateDotAndTextVars();
   renderMenu();
@@ -459,8 +521,14 @@
       f.slosh += f.sloshVel * dt;
       f.phase += dt * (isPouring ? 7.5 : 3.0);
 
-      // Update input text & placeholder contrast once liquid reaches text height
-      const threshold = f.isTextarea ? 0.45 : 0.32;
+      // Notify basket listeners whenever textarea liquid fill changes
+      if (f.isTextarea && Math.abs(f.fill - f.prevNotifyFill) > 0.0008) {
+        f.prevNotifyFill = f.fill;
+        fillListeners.forEach((cb) => cb(f.fill));
+      }
+
+      // Update input text & placeholder contrast ONLY once liquid reaches text height
+      const threshold = f.isTextarea ? 0.82 : 0.36;
       f.input.classList.toggle("is-liquid-submerged", f.fill >= threshold);
 
       if (Math.abs(f.canvas.width - Math.floor(fw * dpr)) > 2 || Math.abs(f.canvas.height - Math.floor(fh * dpr)) > 2) {
