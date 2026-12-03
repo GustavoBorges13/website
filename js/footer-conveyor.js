@@ -641,18 +641,20 @@
     const sideSpan = cy > topLine && cy < bottomLine;
     const cornerSpan = cy >= bottomLine && cy < bottomWall;
     if (sideSpan || cornerSpan) {
-      // Anything reaching this code is outside the basket (inside bodies were
-      // returned by the `inBasketZone` branch). The wall bands therefore always
-      // resolve to the OUTSIDE edge. A body can only get to the inside through
-      // the open top rim, never by being nudged across a side wall — including
-      // when it descends from above the rim beside the wall.
+      // Beside the basket the side wall band tips the body to the side its
+      // center is already on: a descent with most of the circle over the
+      // opening falls in (inside edge), while a body on the outside edge stays
+      // outside. Through the rounded bottom corner the wall is always resolved
+      // to the outside, so an outside body cannot cut the corner inward.
       const leftLow = leftWall;
       const leftHigh = leftLine + r + pad;
       const crossLeft =
         (prevCX <= leftLine && cx > leftLine) ||
         (prevCX >= leftLine && cx < leftLine);
       if (crossLeft || (sideSpan && cx > leftLow && cx < leftHigh)) {
-        cx = leftLow;
+        cx = sideSpan
+          ? resolveSide(prevCX, leftLine, leftLow, leftHigh, leftLow)
+          : leftLow;
       }
 
       const rightLow = rightLine - r - pad;
@@ -661,7 +663,9 @@
         (prevCX >= rightLine && cx < rightLine) ||
         (prevCX <= rightLine && cx > rightLine);
       if (crossRight || (sideSpan && cx > rightLow && cx < rightHigh)) {
-        cx = rightHigh;
+        cx = sideSpan
+          ? resolveSide(prevCX, rightLine, rightLow, rightHigh, rightHigh)
+          : rightHigh;
       }
     }
 
@@ -1240,28 +1244,21 @@
           b.dragLastTargetCX = targetCX;
           b.dragLastTargetCY = targetCY;
 
-          // Regular dragging is a tight magnetic spring: the body follows the
-          // pointer immediately but may trail by a few pixels, then snaps to
-          // the cursor quickly when the pointer stops.
-          const targetJump = Math.hypot(targetCX - curCX, targetCY - curCY);
-          if (targetJump > 0.5) {
+          // Apply the pointer's own movement immediately, then ease only the
+          // constraint-induced remainder. A trailing spring made the body keep
+          // moving the old way when the pointer reversed: the cursor had to
+          // catch up to the trail before the body turned around.
+          let stepX = pointerDX;
+          let stepY = pointerDY;
+          const corrX = targetCX - (curCX + stepX);
+          const corrY = targetCY - (curCY + stepY);
+          if (Math.hypot(corrX, corrY) > 0.5) {
             const ease = 1 - Math.exp(-dt * 30);
-            let stepX = (targetCX - curCX) * ease;
-            let stepY = (targetCY - curCY) * ease;
-            // Keep the magnetic trail small so the body stays visually on the
-            // cursor even during very fast movements.
-            const maxLag = 12;
-            const remainX = targetCX - (curCX + stepX);
-            const remainY = targetCY - (curCY + stepY);
-            const remain = Math.hypot(remainX, remainY);
-            if (remain > maxLag) {
-              const pull = (remain - maxLag) / remain;
-              stepX += remainX * pull;
-              stepY += remainY * pull;
-            }
-            targetCX = curCX + stepX;
-            targetCY = curCY + stepY;
+            stepX += corrX * ease;
+            stepY += corrY * ease;
           }
+          targetCX = curCX + stepX;
+          targetCY = curCY + stepY;
 
           // Screen side walls and footer floor also apply while dragging.
           const sx = getScrollX();
