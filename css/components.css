@@ -272,6 +272,8 @@
 .scroll-rail {
     position: fixed;
     right: 1.8rem;
+    left: auto;
+    width: auto;
     top: 50%;
     transform: translateY(-50%) scale(1);
     transform-origin: right center;

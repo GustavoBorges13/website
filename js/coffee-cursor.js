@@ -44,7 +44,7 @@
   let hoveringInteractive = false;
   let nearRail = false;
   let hoverProgress = 0;
-  let railModeProgress = 0;
+  let arrowModeProgress = 0;
   let hoverSpin = 0;
 
   let mx = width * 0.5;
@@ -143,20 +143,24 @@
     document.getElementById("scrollRail")?.classList.remove("is-near");
   });
 
-  const drawBrownArrow = () => {
-    if (railModeProgress <= 0.02) return;
+  const drawArrowCursor = () => {
+    if (arrowModeProgress <= 0.02) return;
     ctx.save();
     ctx.translate(mx, my);
-    ctx.globalAlpha = railModeProgress;
-    const scale = 0.7 + railModeProgress * 0.35;
+    ctx.globalAlpha = arrowModeProgress;
+    const scale = 0.78 + arrowModeProgress * 0.28;
     ctx.scale(scale, scale);
 
-    // Subtle white highlight dot when hovering a rail dot
+    // Subtle animated halo around pointer tip when hovering clickable elements
     if (hoveringInteractive) {
+      const pulse = 1 + Math.sin(hoverSpin * 2.4) * 0.08;
+      const r = 16 * pulse;
       ctx.beginPath();
-      ctx.arc(0, 0, 12, 0, Math.PI * 2);
-      ctx.strokeStyle = "rgba(255, 250, 244, 0.75)";
-      ctx.lineWidth = 1.6;
+      ctx.arc(0, 0, r, 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(255, 250, 244, 0.12)";
+      ctx.fill();
+      ctx.strokeStyle = "rgba(255, 252, 247, 0.88)";
+      ctx.lineWidth = 1.8;
       ctx.stroke();
     }
 
@@ -174,7 +178,7 @@
     ctx.fillStyle = "#6c3923";
     ctx.fill();
     ctx.lineWidth = 2;
-    ctx.strokeStyle = hoveringInteractive ? "#fff8ef" : "#C39B71";
+    ctx.strokeStyle = hoveringInteractive ? "#fffaf2" : "#C39B71";
     ctx.lineJoin = "round";
     ctx.stroke();
     ctx.restore();
@@ -335,11 +339,11 @@
     prevMy = my;
     const speed = Math.hypot(mvx, mvy);
 
-    // Smoothly animate white hover highlight ring & rail arrow morph
+    // Smoothly morph between coffee mug and brown arrow over clickable items or scroll rail
     const targetHover = hoveringInteractive ? 1 : 0;
     hoverProgress += (targetHover - hoverProgress) * Math.min(1, dt * 14);
-    const targetRail = nearRail ? 1 : 0;
-    railModeProgress += (targetRail - railModeProgress) * Math.min(1, dt * 16);
+    const targetArrow = (hoveringInteractive || nearRail) ? 1 : 0;
+    arrowModeProgress += (targetArrow - arrowModeProgress) * Math.min(1, dt * 18);
     hoverSpin += dt * (hoveringInteractive ? 2.4 : 0.8);
 
     // Center mug tightly on cursor (mx, my)
@@ -423,14 +427,14 @@
     }
 
     if (visible) {
-      if (railModeProgress < 0.98) {
+      if (arrowModeProgress < 0.98) {
         ctx.save();
-        ctx.globalAlpha = 1 - railModeProgress;
+        ctx.globalAlpha = 1 - arrowModeProgress;
         drawHoverRing();
         drawCartoonMug();
         ctx.restore();
       }
-      drawBrownArrow();
+      drawArrowCursor();
     }
 
     requestAnimationFrame(tick);
