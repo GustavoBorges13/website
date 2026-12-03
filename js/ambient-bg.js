@@ -17,14 +17,22 @@
     height: "100vh",
     pointerEvents: "none",
     zIndex: "1",
+    // Force a stable compositor layer. Without this, Chromium can repaint the
+    // transparent fixed canvas against the page backdrop on some GPUs, which
+    // shows up as the home liquid "flickering" on production builds.
+    transform: "translateZ(0)",
+    willChange: "transform",
+    backfaceVisibility: "hidden",
   });
   document.body.prepend(canvas);
 
   const ctx = canvas.getContext("2d");
   let w = window.innerWidth;
   let h = window.innerHeight;
-  // Background gradients/stars look identical at 1x DPR while cutting fillrate by up to 4x on HiDPI
-  const dpr = 1;
+  // Draw at the display density (capped at 2x). A 1x canvas stretched onto a
+  // HiDPI screen makes the thin moving wave edges shimmer, which reads as
+  // flickering. Cap at 2x to keep fillrate sane on 3x phones.
+  let dpr = Math.min(2, window.devicePixelRatio || 1);
 
   const homeEl = document.getElementById("home");
   let homeH = homeEl ? homeEl.offsetHeight : h;
@@ -33,8 +41,15 @@
     w = window.innerWidth;
     h = window.innerHeight;
     homeH = homeEl ? homeEl.offsetHeight : h;
-    canvas.width = w;
-    canvas.height = h;
+    dpr = Math.min(2, window.devicePixelRatio || 1);
+    const bw = Math.max(1, Math.round(w * dpr));
+    const bh = Math.max(1, Math.round(h * dpr));
+    if (canvas.width !== bw || canvas.height !== bh) {
+      canvas.width = bw;
+      canvas.height = bh;
+    }
+    // Draw in CSS pixels; the transform maps us onto the denser backing store.
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   };
   resize();
   window.addEventListener("resize", resize);

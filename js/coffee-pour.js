@@ -142,6 +142,9 @@
   let textareaField = null;
   let basketHintEl = null;
   let physicsPanelEl = null;
+  let physicsLauncherEl = null;
+  let launcherHideTimer = null;
+  let launcherPingAt = 0;
   let panelUnlocked = false;
   let panelDismissed = false;
   let basketHideTimer = null;
@@ -174,7 +177,9 @@
       width: "100%",
       height: "100%",
       pointerEvents: "none",
-      zIndex: "1",
+      // Keep the liquid above the textarea so rising coffee visually erases
+      // any typed words, while the textarea still receives all input events.
+      zIndex: "3",
       display: "block",
     });
     wrap.prepend(canvas);
@@ -310,10 +315,30 @@
       panel.querySelector(".basket-physics-close")?.addEventListener("click", (e) => {
         e.stopPropagation();
         panelDismissed = true;
+        panelUnlocked = false;
         panel.classList.remove("is-visible");
+        // Reopen tab; it fades out on its own if nothing else happens.
+        window.__messageBasket?.showPhysicsLauncher?.();
       });
       wrap.appendChild(panel);
       physicsPanelEl = panel;
+
+      // Small gear tab so a dismissed panel can be reopened without reloading.
+      const launcher = document.createElement("button");
+      launcher.type = "button";
+      launcher.className = "basket-config-launcher";
+      launcher.innerHTML = '<i class="fa-solid fa-gear" aria-hidden="true"></i>';
+      launcher.addEventListener("pointerdown", (e) => e.stopPropagation());
+      launcher.addEventListener("click", (e) => {
+        e.stopPropagation();
+        panelDismissed = false;
+        panelUnlocked = true;
+        syncBasketTexts();
+        panel.classList.add("is-visible");
+        launcher.classList.remove("is-visible");
+      });
+      wrap.appendChild(launcher);
+      physicsLauncherEl = launcher;
     }
   });
 
@@ -333,6 +358,11 @@
       if (gLbl) gLbl.textContent = isPt ? "Gravidade" : "Gravity";
       if (bLbl) bLbl.textContent = isPt ? "Empuxo" : "Buoyancy";
       if (qLbl) qLbl.textContent = isPt ? "Quique" : "Bounce";
+    }
+    if (physicsLauncherEl) {
+      const label = isPt ? "Abrir configurações da cesta" : "Open basket settings";
+      physicsLauncherEl.title = label;
+      physicsLauncherEl.setAttribute("aria-label", label);
     }
   };
 
@@ -365,6 +395,28 @@
       panelUnlocked = true;
       syncBasketTexts();
       physicsPanelEl.classList.add("is-visible");
+    },
+    showPhysicsLauncher: () => {
+      if (!physicsLauncherEl || window.innerWidth <= 900 || !panelDismissed || panelUnlocked) return;
+      // Called from the physics tick while blocks exist. Only touch the DOM
+      // when the tab actually changes, and restart the idle timer at most
+      // every 2s instead of once per frame.
+      if (!physicsLauncherEl.classList.contains("is-visible")) {
+        syncBasketTexts();
+        physicsLauncherEl.classList.add("is-visible");
+        launcherPingAt = 0;
+      }
+      const now = performance.now();
+      if (now - launcherPingAt < 2000) return;
+      launcherPingAt = now;
+      clearTimeout(launcherHideTimer);
+      launcherHideTimer = setTimeout(() => {
+        physicsLauncherEl?.classList.remove("is-visible");
+      }, 15000);
+    },
+    hidePhysicsLauncher: () => {
+      clearTimeout(launcherHideTimer);
+      physicsLauncherEl?.classList.remove("is-visible");
     },
     onFillChange: (cb) => {
       if (typeof cb === "function") fillListeners.push(cb);

@@ -94,7 +94,7 @@
   const CLICKABLE_SEL =
     "a, button, input[type='range'], .basket-slider-row, .flavor-btn, .flavor-option, [role='tab'], .btn, .btn-wiki, .filter-btn, .wiki-media, .gallery-thumb-btn, .close-lightbox, .scroll-rail-dot, #menu-icon, .basket-physics-btn";
   const SMALL_ASSIST_SEL =
-    ".basket-physics-btn, .flavor-btn, .flavor-option, .scroll-rail-dot, .scroll-top, .lang-btn, .filter-btn, #menu-icon";
+    ".basket-physics-btn, .basket-config-launcher, .flavor-btn, .flavor-option, .scroll-rail-dot, .scroll-top, .lang-btn, .filter-btn, #menu-icon";
   const CUP_ASSIST_SEL = `${SMALL_ASSIST_SEL}, .basket-slider-row`;
   // A click anywhere on the drawn mug should act as a click on whatever sits
   // under it, not only on the curated small controls above.

@@ -1193,22 +1193,28 @@ const ProfileEgg = (() => {
 
       const slotAsset = activeEggAsset;
       const originRect = penguinBox.getBoundingClientRect();
-      const size = originRect.width;
+      const avatarSize = originRect.width;
+      // The thrown mascot is a ball: 1/3 of the profile circle, clamped so it
+      // stays readable on small screens and fits comfortably in the basket.
+      const size = Math.max(56, Math.min(110, Math.round(avatarSize / 3)));
+      const ballOffset = (avatarSize - size) * 0.5;
+      const originBallLeft = originRect.left + ballOffset;
+      const originBallTop = originRect.top + ballOffset;
 
       const proj = document.createElement("div");
       proj.className = "egg-projectile";
       proj.style.width = `${size}px`;
       proj.style.height = `${size}px`;
-      proj.style.left = `${originRect.left}px`;
-      proj.style.top = `${originRect.top}px`;
+      proj.style.left = `${originBallLeft}px`;
+      proj.style.top = `${originBallTop}px`;
       proj.innerHTML = `<img src="${slotAsset.src}" alt="${slotAsset.label}" draggable="false" />`;
       proj.addEventListener("dragstart", (ev) => ev.preventDefault());
       document.body.appendChild(proj);
 
       penguinBox.style.visibility = "hidden";
 
-      let px = originRect.left;
-      let py = originRect.top;
+      let px = originBallLeft;
+      let py = originBallTop;
       let worldX = px + window.scrollX;
       let worldY = py + window.scrollY;
       let rot = 0;
@@ -1232,17 +1238,18 @@ const ProfileEgg = (() => {
         proj.removeEventListener("pointerdown", beginProjDrag);
         proj.style.left = "0px";
         proj.style.top = "0px";
-        // Smoothly size down into an interactive 80px basket ball while preserving center
+        // Keep the mascot's real size when it joins the basket. It used to shrink
+        // to 80px on entry, which made it jump and feel like a different object.
         const cx = worldX - window.scrollX + size * 0.5;
         const cy = worldY - window.scrollY + size * 0.5;
-        proj.style.transform = `translate3d(${(cx - 40).toFixed(1)}px, ${(cy - 40).toFixed(1)}px, 0) rotate(${rot.toFixed(1)}deg)`;
+        proj.style.transform = `translate3d(${(cx - size * 0.5).toFixed(1)}px, ${(cy - size * 0.5).toFixed(1)}px, 0) rotate(${rot.toFixed(1)}deg)`;
         const ok = window.__messageBasketPhysics.adoptExternal({
           el: proj,
           vx: vxInit,
           vy: vyInit,
           rot,
           spin: spinInit,
-          size: 80,
+          size,
           onRemove: () => {},
         });
         if (ok) {
@@ -1253,14 +1260,48 @@ const ProfileEgg = (() => {
         return false;
       };
 
+      // Hand the thrown ball to the shared footer physics immediately, so it
+      // obeys the same screen walls / footer floor / air collisions / idle
+      // fade as the conveyor blocks. Falls back to the local simulator if the
+      // bridge is unavailable.
+      const handOffAir = (vxInit, vyInit) => {
+        if (adopted) return;
+        const spin = Math.max(-420, Math.min(420, vxInit * 0.35 + (Math.random() - 0.5) * 140));
+        if (window.__messageBasketPhysics?.adoptExternal) {
+          proj.removeEventListener("pointerdown", beginProjDrag);
+          proj.style.left = "0px";
+          proj.style.top = "0px";
+          proj.style.transform = `translate3d(${px.toFixed(1)}px, ${py.toFixed(1)}px, 0) rotate(${rot.toFixed(1)}deg)`;
+          const ok = window.__messageBasketPhysics.adoptExternal({
+            el: proj,
+            vx: vxInit,
+            vy: vyInit,
+            rot,
+            spin,
+            size,
+            mode: "air",
+            onRemove: () => {},
+          });
+          if (ok) {
+            adopted = true;
+            scheduleSlotRestore(900);
+            return;
+          }
+        }
+        startProjFall(vxInit, vyInit);
+      };
+
       const startProjFall = (vxInit, vyInit) => {
         airborne = true;
         worldX = px + window.scrollX;
         worldY = py + window.scrollY;
         let vx = vxInit;
         let vy = vyInit;
-        const spin = Math.max(-420, Math.min(420, vx * 0.35 + (Math.random() - 0.5) * 140));
+        let spin = Math.max(-420, Math.min(420, vx * 0.35 + (Math.random() - 0.5) * 140));
         let prev = performance.now();
+        let resting = false;
+        let restStartedAt = 0;
+        let fadeStartedAt = 0;
 
         const step = (now) => {
           if (isThisHeld || adopted) return;
@@ -1270,10 +1311,27 @@ const ProfileEgg = (() => {
           const prevWorldCX = worldX + size * 0.5;
           const prevWorldCY = worldY + size * 0.5;
 
-          vy += 1850 * dt;
-          worldX += vx * dt;
-          worldY += vy * dt;
-          rot += spin * dt;
+          if (!resting) {
+            vy += 1850 * dt;
+            worldX += vx * dt;
+            worldY += vy * dt;
+            rot += spin * dt;
+          } else {
+            // Slide on the footer floor, then fade out on the same 15s idle
+            // window the basket blocks use.
+            vx *= Math.pow(0.972, dt * 60);
+            worldX += vx * dt;
+            if (!fadeStartedAt && now - restStartedAt > 15000) fadeStartedAt = now;
+            if (fadeStartedAt) {
+              const alpha = Math.max(0, 1 - (now - fadeStartedAt) / 330);
+              proj.style.opacity = alpha.toFixed(2);
+              if (alpha <= 0) {
+                proj.remove();
+                scheduleSlotRestore(200);
+                return;
+              }
+            }
+          }
 
           // Bounce off viewport Left and Right screen walls!
           const minWorldX = window.scrollX;
@@ -1288,7 +1346,7 @@ const ProfileEgg = (() => {
 
           // Check world-coordinate entry / rebound with Message Textarea Basket (works even without scrolling down!)
           const docRect = window.__messageBasket?.getDocRect?.();
-          if (docRect) {
+          if (!resting && docRect) {
             const worldCX = worldX + size * 0.5;
             const worldCY = worldY + size * 0.5;
             const rimHalfPad = Math.min(42, size * 0.25);
@@ -1311,6 +1369,33 @@ const ProfileEgg = (() => {
                 worldX = docRect.right + rBounce - size * 0.5;
                 vx = Math.abs(vx) * 0.72;
               }
+            }
+          }
+
+          // Footer base is the floor, just like the conveyor blocks. Landing
+          // restores the hero avatar so the mascot can be hatched/thrown again.
+          const footer = document.querySelector(".footer");
+          const footRect = footer ? footer.getBoundingClientRect() : null;
+          const floorY = footRect && footRect.height > 0
+            ? Math.min(window.innerHeight - 3, Math.max(window.innerHeight * 0.25, footRect.bottom))
+            : window.innerHeight - 3;
+          const worldFloorY = floorY + window.scrollY;
+          if (resting) {
+            // Stick to the viewport floor if the page scrolls while resting.
+            worldY = worldFloorY - size;
+          } else if (worldY + size >= worldFloorY && vy > 0) {
+            worldY = worldFloorY - size;
+            if (vy > 140) {
+              vy = -vy * 0.42;
+              vx *= 0.9;
+              spin *= 0.7;
+            } else {
+              resting = true;
+              restStartedAt = now;
+              vy = 0;
+              spin = 0;
+              vx *= 0.3;
+              scheduleSlotRestore(900);
             }
           }
 
@@ -1404,7 +1489,7 @@ const ProfileEgg = (() => {
           document.body.classList.remove("is-dragging-toy");
           window.__messageBasket?.setHintVisible?.(false);
 
-          const throwDist = Math.hypot(px - originRect.left, py - originRect.top);
+          const throwDist = Math.hypot(px - originBallLeft, py - originBallTop);
           const throwSpeed = Math.hypot(vx, vy);
 
           // If tapped gently right on the original spot before going airborne, snap back to slot
@@ -1424,7 +1509,7 @@ const ProfileEgg = (() => {
             if (adoptIntoBasket(vx, vy, vx * 0.35)) return;
           }
 
-          startProjFall(vx, vy);
+          handOffAir(vx, vy);
         };
 
         window.addEventListener("pointermove", onMove);

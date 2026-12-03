@@ -349,6 +349,12 @@
       "send": "Enviar"
     }
   },
+  "basket": {
+    "sugarWarning": "Calma aí! 5 cubos de açúcar no café já é açúcar demais... cuidado com a diabetes! ☕🍬",
+    "sugarCounter": "Cubos de açúcar: {count} / {max}",
+    "sugarCounterLabel": "Cubos de açúcar na cesta",
+    "sugarCelebration": "Parabéns, você encheu o recipiente de açúcar, cuidado com diabetes! Cuide de você."
+  },
   "footer": {
     "copy": "Copyright © 2026 Gustavo | Infraestrutura & DevOps"
   }

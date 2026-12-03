@@ -32,6 +32,20 @@
   const BLOCK_RADIUS = 24;
   const BASKET_IDLE_MS = 15000;
   const BASKET_STAGGER_MS = 1350;
+  const SUGAR_WARN_THRESHOLD = 5;
+
+  // Footer base = world floor. Clamp to the viewport so a block can never fall
+  // into an off-screen "limbo" while the footer is below the fold.
+  const footerEl = document.querySelector(".footer");
+  const getFloorY = () => {
+    const vh = window.innerHeight;
+    if (!footerEl) return vh - 4;
+    const r = footerEl.getBoundingClientRect();
+    if (r.height <= 0) return vh - 4;
+    return Math.min(vh - 3, Math.max(vh * 0.25, r.bottom));
+  };
+
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
   let beltWidth = conveyor.clientWidth || window.innerWidth;
   const getMinGap = () => (window.innerWidth <= 640 ? 105 : 138);
@@ -51,6 +65,140 @@
     basketLastActivityAt = now;
     nextStaggerFadeAt = now + BASKET_IDLE_MS;
     if (blk) blk.lastTouchedAt = now;
+  };
+
+  // --- Sugar counter, warning & celebration (5+ regular sugar blocks) ---
+  let sugarToastEl = null;
+  let sugarWarnActive = false;
+  let sugarCounterEl = null;
+  let sugarCounterTextEl = null;
+  let sugarCelebrationEl = null;
+  let sugarCelebrationTimer = null;
+  let lastSugarCount = 0;
+
+  const isPtLang = () => (document.documentElement.lang || "").toLowerCase().startsWith("pt");
+  const sugarDict = () => window.__i18n?.basket || {};
+  const sugarWarningText = () => {
+    const dict = sugarDict();
+    if (dict.sugarWarning) return dict.sugarWarning;
+    return isPtLang()
+      ? "Calma aí! 5 cubos de açúcar no café já é açúcar demais... cuidado com a diabetes! ☕🍬"
+      : "Easy there! 5 sugar cubes in your coffee is already too much... watch out for diabetes! ☕🍬";
+  };
+  const setSugarWarning = (active) => {
+    if (!active) {
+      if (sugarWarnActive && sugarToastEl) sugarToastEl.classList.remove("is-visible");
+      sugarWarnActive = false;
+      return;
+    }
+    if (!sugarToastEl) {
+      sugarToastEl = document.createElement("div");
+      sugarToastEl.className = "basket-sugar-warning";
+      sugarToastEl.setAttribute("role", "status");
+      sugarToastEl.setAttribute("aria-live", "polite");
+      sugarToastEl.innerHTML =
+        '<i class="fa-solid fa-cubes-stacked" aria-hidden="true"></i><span class="basket-sugar-text"></span>';
+      document.body.appendChild(sugarToastEl);
+    }
+    const textEl = sugarToastEl.querySelector(".basket-sugar-text");
+    const text = sugarWarningText();
+    if (textEl && textEl.textContent !== text) textEl.textContent = text;
+    if (!sugarWarnActive) {
+      sugarToastEl.classList.add("is-visible");
+      sugarWarnActive = true;
+    }
+  };
+
+  const ensureSugarCounter = () => {
+    if (sugarCounterEl && sugarCounterEl.isConnected) return sugarCounterEl;
+    const wrap = document.querySelector(".pour-field-wrap.is-textarea");
+    if (!wrap) return null;
+    sugarCounterEl = document.createElement("div");
+    sugarCounterEl.className = "basket-sugar-counter";
+    sugarCounterEl.innerHTML =
+      '<i class="fa-solid fa-cubes-stacked" aria-hidden="true"></i><span class="basket-sugar-counter-text"></span>';
+    wrap.appendChild(sugarCounterEl);
+    sugarCounterTextEl = sugarCounterEl.querySelector(".basket-sugar-counter-text");
+    return sugarCounterEl;
+  };
+  const updateSugarCounter = (count) => {
+    const el = ensureSugarCounter();
+    if (!el || !sugarCounterTextEl) return;
+    const dict = sugarDict();
+    const tpl =
+      dict.sugarCounter ||
+      (isPtLang() ? "Açúcares: {count} / {max}" : "Sugar cubes: {count} / {max}");
+    const text = tpl.replace("{count}", String(count)).replace("{max}", String(SUGAR_WARN_THRESHOLD));
+    if (sugarCounterTextEl.textContent !== text) sugarCounterTextEl.textContent = text;
+    el.classList.toggle("is-visible", count > 0);
+    el.classList.toggle("is-full", count >= SUGAR_WARN_THRESHOLD);
+  };
+
+  const playSugarCelebration = () => {
+    const wrap = document.querySelector(".pour-field-wrap.is-textarea");
+    const wrapRect = wrap ? wrap.getBoundingClientRect() : null;
+    const cx = wrapRect ? wrapRect.left + wrapRect.width * 0.5 : window.innerWidth * 0.5;
+    const cy = wrapRect ? wrapRect.top + wrapRect.height * 0.5 : window.innerHeight * 0.5;
+
+    if (!sugarCelebrationEl) {
+      sugarCelebrationEl = document.createElement("div");
+      sugarCelebrationEl.className = "basket-sugar-celebration";
+      sugarCelebrationEl.innerHTML =
+        '<div class="basket-confetti-layer" aria-hidden="true"></div><p class="basket-sugar-message" role="status" aria-live="polite"></p>';
+      document.body.appendChild(sugarCelebrationEl);
+    }
+    const dict = sugarDict();
+    const message =
+      dict.sugarCelebration ||
+      (isPtLang()
+        ? "Parabéns, você encheu o recipiente de açúcar, cuidado com diabetes! Cuide de você."
+        : "Congrats, you filled the container with sugar — watch out for diabetes! Take care of yourself.");
+    const msgEl = sugarCelebrationEl.querySelector(".basket-sugar-message");
+    if (msgEl.textContent !== message) msgEl.textContent = message;
+    sugarCelebrationEl.style.setProperty("--cx", `${cx.toFixed(1)}px`);
+    sugarCelebrationEl.style.setProperty("--cy", `${cy.toFixed(1)}px`);
+
+    const layer = sugarCelebrationEl.querySelector(".basket-confetti-layer");
+    layer.innerHTML = "";
+    const colors = ["#C39B71", "#ffd98f", "#fff6ea", "#8a5a3b", "#ff8f7a"];
+    // Four diagonal streams converging on the basket center.
+    const diagonals = [Math.PI * 0.75, Math.PI * 0.25, Math.PI * 1.25, Math.PI * 1.75];
+    for (let i = 0; i < 48; i++) {
+      const piece = document.createElement("span");
+      piece.className = "basket-confetti";
+      const base = diagonals[i % diagonals.length];
+      const angle = base + (Math.random() - 0.5) * 0.5;
+      const dist = 0.48 + Math.random() * 0.32;
+      piece.style.setProperty("--sx", `${(Math.cos(angle) * window.innerWidth * dist).toFixed(1)}px`);
+      piece.style.setProperty("--sy", `${(Math.sin(angle) * window.innerHeight * dist).toFixed(1)}px`);
+      piece.style.setProperty("--rot", `${Math.round((Math.random() - 0.5) * 900)}deg`);
+      piece.style.background = colors[i % colors.length];
+      piece.style.animationDelay = `${(Math.random() * 0.22).toFixed(2)}s`;
+      layer.appendChild(piece);
+    }
+
+    sugarCelebrationEl.classList.remove("is-playing");
+    void sugarCelebrationEl.offsetWidth;
+    sugarCelebrationEl.classList.add("is-playing");
+    clearTimeout(sugarCelebrationTimer);
+    sugarCelebrationTimer = setTimeout(() => {
+      sugarCelebrationEl.classList.remove("is-playing");
+    }, 3800);
+  };
+
+  const updateSugarUI = (count) => {
+    const dict = sugarDict();
+    const counterLabel = dict.sugarCounterLabel;
+    if (sugarCounterEl && counterLabel) sugarCounterEl.setAttribute("aria-label", counterLabel);
+
+    updateSugarCounter(count);
+    setSugarWarning(count >= SUGAR_WARN_THRESHOLD);
+
+    // Edge-triggered: replay when the user drops below 5 and reaches 5 again.
+    if (count >= SUGAR_WARN_THRESHOLD && lastSugarCount < SUGAR_WARN_THRESHOLD) {
+      playSugarCelebration();
+    }
+    lastSugarCount = count;
   };
 
   const makeItemEl = (def, extraClass = "") => {
@@ -256,54 +404,88 @@
   const constrainDragCenter = (b, prevCX, prevCY, rawCX, rawCY, bRect) => {
     if (!bRect) return { cx: rawCX, cy: rawCY };
     const r = b.radius || BLOCK_RADIUS;
+    const innerLeft = bRect.left + r + 4;
+    const innerRight = bRect.right - r - 4;
+    const innerBottom = bRect.bottom - r - 4;
+    // A circle clears a rim corner only when its center is at least one radius
+    // inside the opening, so require that for a clean drop.
+    const rimPad = r + 2;
 
     if (b.inBasketZone) {
-      const cx = Math.max(bRect.left + r + 4, Math.min(bRect.right - r - 4, rawCX));
-      const cy = Math.min(bRect.bottom - r - 4, rawCY);
+      const cx = clamp(rawCX, innerLeft, innerRight);
+      const cy = Math.min(innerBottom, rawCY);
       if (cy < bRect.top - r * 0.35) {
         b.inBasketZone = false;
       }
       return { cx, cy };
     }
 
+    // Drop in only through the open top rim, while actually descending and
+    // clear of both rim corners. A horizontal slide below the rim must not
+    // slip through the side wall.
     if (
+      rawCY > prevCY + 0.5 &&
       prevCY <= bRect.top + r * 0.45 &&
       rawCY > bRect.top &&
-      rawCX >= bRect.left + r + 4 &&
-      rawCX <= bRect.right - r - 4
+      rawCX >= bRect.left + rimPad &&
+      rawCX <= bRect.right - rimPad
     ) {
       b.inBasketZone = true;
       return {
-        cx: Math.max(bRect.left + r + 4, Math.min(bRect.right - r - 4, rawCX)),
-        cy: Math.min(bRect.bottom - r - 4, rawCY),
+        cx: clamp(rawCX, innerLeft, innerRight),
+        cy: Math.min(innerBottom, rawCY),
       };
     }
 
-    const leftOut = bRect.left - r;
-    const rightOut = bRect.right + r;
-    const bottomOut = bRect.bottom + r;
-    const topWallY = bRect.top - r * 0.2;
+    // Above the rim line the block is free to move (the basket is open).
+    if (rawCY <= bRect.top) return { cx: rawCX, cy: rawCY };
 
-    if (rawCX > leftOut && rawCX < rightOut && rawCY > topWallY && rawCY < bottomOut) {
-      if (prevCY >= bottomOut - 8) {
-        return { cx: rawCX, cy: bottomOut };
+    // The dragged block renders at `scale(1.12)`, so leave a few extra pixels
+    // between its visual edge and the wall.
+    const wallPad = 3;
+    const leftWall = bRect.left - r - wallPad;
+    const rightWall = bRect.right + r + wallPad;
+    const bottomWall = bRect.bottom + r + wallPad;
+
+    // Rim band: the rounded top corners make this a solid band until the
+    // circle is completely over the opening. Without this, a block dragged
+    // along the outside could clip through the top of the side wall.
+    if (rawCY <= bRect.top + r) {
+      if (rawCX < bRect.left + r) return { cx: leftWall, cy: rawCY };
+      if (rawCX > bRect.right - r) return { cx: rightWall, cy: rawCY };
+      const dLeft = rawCX - bRect.left;
+      const dRight = bRect.right - rawCX;
+      return dLeft <= dRight
+        ? { cx: leftWall, cy: rawCY }
+        : { cx: rightWall, cy: rawCY };
+    }
+
+    // If the block was already below the basket, let it move freely downward
+    // (no "magnet" pinning it to the bottom). It can still be stopped from
+    // rising up through the base while horizontally under the basket.
+    if (prevCY >= bottomWall) {
+      if (rawCY < bottomWall && rawCX > leftWall && rawCX < rightWall) {
+        return { cx: rawCX, cy: bottomWall };
       }
-      if (prevCX <= leftOut + 8) {
-        return { cx: leftOut, cy: rawCY };
-      }
-      if (prevCX >= rightOut - 8) {
-        return { cx: rightOut, cy: rawCY };
-      }
-      const dLeft = rawCX - leftOut;
-      const dRight = rightOut - rawCX;
-      const dBottom = bottomOut - rawCY;
-      if (dBottom <= dLeft && dBottom <= dRight) {
-        return { cx: rawCX, cy: bottomOut };
-      }
-      if (dLeft <= dRight) {
-        return { cx: leftOut, cy: rawCY };
-      }
-      return { cx: rightOut, cy: rawCY };
+      return { cx: rawCX, cy: rawCY };
+    }
+
+    // Solid base when approaching from above/level.
+    if (rawCY >= bottomWall && rawCX > leftWall && rawCX < rightWall) {
+      return { cx: rawCX, cy: bottomWall };
+    }
+
+    // Solid side walls: never let the block pass in through the sides. Push it
+    // out on the side it came from, or the nearest side when there is no clear
+    // history. This only clamps crossing, so outside blocks slide freely.
+    if (rawCX > leftWall && rawCX < rightWall) {
+      if (prevCX <= bRect.left) return { cx: leftWall, cy: rawCY };
+      if (prevCX >= bRect.right) return { cx: rightWall, cy: rawCY };
+      const dLeft = rawCX - bRect.left;
+      const dRight = bRect.right - rawCX;
+      return dLeft <= dRight
+        ? { cx: leftWall, cy: rawCY }
+        : { cx: rightWall, cy: rawCY };
     }
 
     return { cx: rawCX, cy: rawCY };
@@ -518,10 +700,13 @@
 
   // Expose adoption bridge so Profile Mascot balls from script.js seamlessly enter the basket!
   window.__messageBasketPhysics = {
-    adoptExternal: ({ el, vx, vy, rot, spin, size = 80, onRemove }) => {
+    adoptExternal: ({ el, vx, vy, rot, spin, size = 80, onRemove, mode = "basket" }) => {
       const bRect = window.__messageBasket?.getRect?.();
-      if (!bRect || transitioning) return false;
+      const isFree = mode === "air";
+      if (transitioning || (!isFree && !bRect)) return false;
       if (!el.parentNode) document.body.appendChild(el);
+      el.style.left = "0px";
+      el.style.top = "0px";
       el.style.width = `${size}px`;
       el.style.height = `${size}px`;
       const curRect = el.getBoundingClientRect();
@@ -546,8 +731,8 @@
         vy: vy || 0,
         rot: rot || 0,
         spin: spin || 0,
-        mode: "basket",
-        inBasketZone: true,
+        mode: isFree ? "air" : "basket",
+        inBasketZone: !isFree,
         isMagnetLagging: false,
         dragBaseRot: rot || 0,
         dragTilt: 0,
@@ -568,7 +753,12 @@
       };
       activeBlocks.push(b);
       attachDragBehavior(b);
-      enterBasket(b, bRect, vx || 0, vy || 0, { fromHoopDrop: true });
+      if (isFree) {
+        markBasketActivity(b);
+        window.__messageBasket?.unlockPhysicsPanel?.();
+      } else {
+        enterBasket(b, bRect, vx || 0, vy || 0, { fromHoopDrop: true });
+      }
       return true;
     },
   };
@@ -627,6 +817,26 @@
         const b = activeBlocks[i];
         const r = b.radius || BLOCK_RADIUS;
 
+        // Staggered fade-out for anything resting in the basket or on the floor.
+        if ((b.mode === "basket" || b.mode === "floor") && b.fadingOut) {
+          b.fadeAlpha -= dt * 3.0;
+          if (b.fadeAlpha <= 0) {
+            activeBlocks.splice(i, 1);
+            recycleOrCleanup(b);
+            continue;
+          }
+          b.el.style.opacity = b.fadeAlpha.toFixed(2);
+          const scale = Math.max(0.2, b.fadeAlpha).toFixed(2);
+          if (b.mode === "basket" && bRect) {
+            const wx = bRect.left + b.relX - b.w * 0.5;
+            const wy = bRect.top + b.relY - b.h * 0.5;
+            b.el.style.transform = `translate3d(${wx.toFixed(1)}px, ${wy.toFixed(1)}px, 0) scale(${scale})`;
+          } else {
+            b.el.style.transform = `translate3d(${b.px.toFixed(1)}px, ${b.py.toFixed(1)}px, 0) rotate(${b.rot.toFixed(1)}deg) scale(${scale})`;
+          }
+          continue;
+        }
+
         if (b.mode === "drag") {
           const curCX = b.px + b.w * 0.5;
           const curCY = b.py + b.h * 0.5;
@@ -650,6 +860,9 @@
             nextPos = constrainDragCenter(b, curCX, curCY, b.dragRawCX, b.dragRawCY, bRect);
           }
 
+          // Screen side walls and footer floor also apply while dragging.
+          nextPos.cx = clamp(nextPos.cx, b.w * 0.5 + 2, window.innerWidth - b.w * 0.5 - 2);
+          nextPos.cy = Math.min(nextPos.cy, getFloorY() - b.h * 0.5);
           b.px = nextPos.cx - b.w * 0.5;
           b.py = nextPos.cy - b.h * 0.5;
           const targetTilt = Math.max(-20, Math.min(20, b.dragVx * 0.015));
@@ -726,19 +939,54 @@
             }
           }
 
-          b.el.style.transform = `translate3d(${b.px.toFixed(1)}px, ${b.py.toFixed(1)}px, 0) rotate(${b.rot.toFixed(1)}deg)`;
-
-          const topLimit = b.ejectedOut ? -110 : -520;
-          const offScreen =
-            b.py > window.innerHeight + 90 ||
-            b.py < topLimit ||
-            b.px < -150 ||
-            b.px > window.innerWidth + 150;
-
-          if (offScreen) {
-            activeBlocks.splice(i, 1);
-            recycleOrCleanup(b);
+          // Screen side walls: same collision the profile mascot has while it
+          // flies, so conveyor blocks can never leave through the viewport.
+          const vwNow = window.innerWidth;
+          if (b.px < 0) {
+            b.px = 0;
+            b.vx = Math.abs(b.vx) * 0.78;
+          } else if (b.px + b.w > vwNow) {
+            b.px = vwNow - b.w;
+            b.vx = -Math.abs(b.vx) * 0.78;
           }
+
+          // The footer base is the floor: land, bounce a little and settle
+          // instead of falling into limbo below the viewport.
+          const floorY = getFloorY();
+          if (b.py + b.h >= floorY && b.vy > 0) {
+            b.py = floorY - b.h;
+            const rest = Math.max(0.16, bounceVal);
+            if (Math.abs(b.vy) > 130) {
+              b.vy = -Math.abs(b.vy) * rest;
+              b.vx *= 0.9;
+              b.spin *= 0.72;
+            } else {
+              b.mode = "floor";
+              b.vy = 0;
+              b.spin = 0;
+              b.vx *= 0.35;
+              markBasketActivity(b, now);
+            }
+          }
+
+          b.el.style.transform = `translate3d(${b.px.toFixed(1)}px, ${b.py.toFixed(1)}px, 0) rotate(${b.rot.toFixed(1)}deg)`;
+        } else if (b.mode === "floor") {
+          const vwNow = window.innerWidth;
+          const floorY = getFloorY();
+          b.vx *= Math.pow(0.975, dt * 60);
+          b.px += b.vx * dt;
+          if (b.px < 0) {
+            b.px = 0;
+            b.vx = Math.abs(b.vx) * 0.55;
+          } else if (b.px + b.w > vwNow) {
+            b.px = vwNow - b.w;
+            b.vx = -Math.abs(b.vx) * 0.55;
+          }
+          b.py = floorY - b.h;
+          b.rot += b.spin * dt;
+          b.spin *= Math.pow(0.9, dt * 60);
+          if (Math.abs(b.spin) < 0.5) b.spin = 0;
+          b.el.style.transform = `translate3d(${b.px.toFixed(1)}px, ${b.py.toFixed(1)}px, 0) rotate(${b.rot.toFixed(1)}deg)`;
         } else if (b.mode === "basket") {
           if (!bRect) {
             b.mode = "air";
@@ -746,21 +994,6 @@
           }
 
           const cyWorld = bRect.top + b.relY;
-
-          // Fade-out animation
-          if (b.fadingOut) {
-            b.fadeAlpha -= dt * 3.0;
-            if (b.fadeAlpha <= 0) {
-              activeBlocks.splice(i, 1);
-              recycleOrCleanup(b);
-              continue;
-            }
-            b.el.style.opacity = b.fadeAlpha.toFixed(2);
-            const wx = bRect.left + b.relX - b.w * 0.5;
-            const wy = bRect.top + b.relY - b.h * 0.5;
-            b.el.style.transform = `translate3d(${wx.toFixed(1)}px, ${wy.toFixed(1)}px, 0) scale(${Math.max(0.2, b.fadeAlpha).toFixed(2)})`;
-            continue;
-          }
 
           // Buoyancy vs Gravity inside Basket (tuned via sliders)
           if (b.poppedAtSurface) {
@@ -845,10 +1078,83 @@
         }
       }
 
+      // 2b. Free-flight collisions (air + floor), including the adopted mascot
+      // ball. Basket pairs are handled below in their local rel coordinates.
+      const freeBodies = activeBlocks.filter(
+        (b) => !b.fadingOut && (b.mode === "air" || b.mode === "floor")
+      );
+      if (freeBodies.length > 1) {
+        const freeFloorY = getFloorY();
+        const freeVw = window.innerWidth;
+        for (let a = 0; a < freeBodies.length; a++) {
+          for (let c = a + 1; c < freeBodies.length; c++) {
+            const b1 = freeBodies[a];
+            const b2 = freeBodies[c];
+            const r1 = b1.radius || BLOCK_RADIUS;
+            const r2 = b2.radius || BLOCK_RADIUS;
+            const dx = (b2.px + b2.w * 0.5) - (b1.px + b1.w * 0.5);
+            const dy = (b2.py + b2.h * 0.5) - (b1.py + b1.h * 0.5);
+            const dist = Math.hypot(dx, dy);
+            const minDist = r1 + r2;
+            if (dist >= minDist || dist < 0.0001) continue;
+
+            const nx = dx / dist;
+            const ny = dy / dist;
+            const overlap = minDist - dist;
+            const m1 = r1 * r1;
+            const m2 = r2 * r2;
+            const mt = m1 + m2;
+
+            // Separate proportionally to mass.
+            b1.px -= nx * overlap * (m2 / mt);
+            b1.py -= ny * overlap * (m2 / mt);
+            b2.px += nx * overlap * (m1 / mt);
+            b2.py += ny * overlap * (m1 / mt);
+
+            // Momentum-preserving bounce along the contact normal.
+            const rvx = b2.vx - b1.vx;
+            const rvy = b2.vy - b1.vy;
+            const closing = rvx * nx + rvy * ny;
+            if (closing < 0) {
+              const e = 0.55;
+              const j = (-(1 + e) * closing) / (1 / m1 + 1 / m2);
+              b1.vx -= (j / m1) * nx;
+              b1.vy -= (j / m1) * ny;
+              b2.vx += (j / m2) * nx;
+              b2.vy += (j / m2) * ny;
+              b1.spin += (j / m1) * 0.018;
+              b2.spin -= (j / m2) * 0.018;
+            }
+
+            for (const bb of [b1, b2]) {
+              if (bb.mode === "floor" && (Math.abs(bb.vx) > 36 || Math.abs(bb.vy) > 36)) {
+                bb.mode = "air";
+              }
+              bb.px = clamp(bb.px, 0, freeVw - bb.w);
+              if (bb.py + bb.h > freeFloorY) bb.py = freeFloorY - bb.h;
+              bb.el.style.transform = `translate3d(${bb.px.toFixed(1)}px, ${bb.py.toFixed(1)}px, 0) rotate(${bb.rot.toFixed(1)}deg)`;
+            }
+          }
+        }
+      }
+
       // 3. Pairwise circle collisions inside basket (supports mixed sizes) & successive fade scheduler
       if (bRect) {
         const basketList = activeBlocks.filter((b) => b.mode === "basket" && !b.fadingOut);
+        const settledList = activeBlocks.filter((b) => (b.mode === "basket" || b.mode === "floor") && !b.fadingOut);
         const stillActivePairs = new Set();
+
+        // Show the config launcher while there is still something to tweak;
+        // it disappears together with the last block/ball.
+        if (activeBlocks.some((b) => !b.fadingOut) || anyDragging) {
+          window.__messageBasket?.showPhysicsLauncher?.();
+        }
+
+        // Only white sugar blocks count; the brown coffee mug is exempt.
+        const sugarCount = basketList.filter(
+          (b) => !b.isExternal && !b.item?.def?.isCoffee
+        ).length;
+        updateSugarUI(sugarCount);
 
         for (let a = 0; a < basketList.length; a++) {
           for (let c = a + 1; c < basketList.length; c++) {
@@ -911,8 +1217,8 @@
         stillActivePairs.forEach((k) => activePairs.add(k));
 
         // Successive expiration: after 15s idle, fade out starting from last touched block
-        if (basketList.length > 0 && !anyDragging && now >= nextStaggerFadeAt) {
-          const ordered = [...basketList].sort((a, c) => c.lastTouchedAt - a.lastTouchedAt);
+        if (settledList.length > 0 && !anyDragging && now >= nextStaggerFadeAt) {
+          const ordered = [...settledList].sort((a, c) => c.lastTouchedAt - a.lastTouchedAt);
           ordered[0].fadingOut = true;
           nextStaggerFadeAt = now + BASKET_STAGGER_MS;
         }

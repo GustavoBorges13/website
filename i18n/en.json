@@ -352,6 +352,12 @@
       "send": "Send"
     }
   },
+  "basket": {
+    "sugarWarning": "Easy there! 5 sugar cubes in your coffee is already too much... watch out for diabetes! ☕🍬",
+    "sugarCounter": "Sugar cubes: {count} / {max}",
+    "sugarCounterLabel": "Sugar cubes in the basket",
+    "sugarCelebration": "Congrats, you filled the container with sugar — watch out for diabetes! Take care of yourself."
+  },
   "footer": {
     "copy": "Copyright © 2026 Gustavo | Infrastructure & DevOps"
   }
