@@ -494,6 +494,117 @@ section {
     transform: translateY(-50%) translateX(8px);
     transition: opacity 0.7s ease, transform 0.7s ease;
 }
+/* Overfilled basket: the textarea tips over, the side wall breaks and the
+   contents spill. Five seconds later a "tape rewind" restores everything. */
+.pour-field-wrap.is-basket-collapsing {
+    z-index: 26;
+    overflow: visible;
+}
+.pour-field-wrap.is-basket-collapsing.collapse-right {
+    transform-origin: 2% 88%;
+    animation: basketTipRight 0.9s cubic-bezier(0.22, 0.8, 0.3, 1) forwards;
+}
+.pour-field-wrap.is-basket-collapsing.collapse-left {
+    transform-origin: 98% 88%;
+    animation: basketTipLeft 0.9s cubic-bezier(0.22, 0.8, 0.3, 1) forwards;
+}
+@keyframes basketTipRight {
+    0% { transform: rotate(0deg) translateY(0); }
+    55% { transform: rotate(4.8deg) translateY(4px); }
+    100% { transform: rotate(6.5deg) translateY(9px); }
+}
+@keyframes basketTipLeft {
+    0% { transform: rotate(0deg) translateY(0); }
+    55% { transform: rotate(-4.8deg) translateY(4px); }
+    100% { transform: rotate(-6.5deg) translateY(9px); }
+}
+.pour-field-wrap.is-basket-collapsing .basket-sugar-counter {
+    z-index: 8;
+}
+.pour-field-wrap.is-basket-collapsing::after {
+    content: "";
+    position: absolute;
+    top: 12%;
+    bottom: 2%;
+    width: 22px;
+    opacity: 0;
+    pointer-events: none;
+    background:
+        linear-gradient(90deg, rgba(15, 9, 7, 0.15), #0b0706 38%, #24140d 100%);
+    box-shadow: 0 0 18px rgba(0, 0, 0, 0.6);
+    z-index: 6;
+}
+.pour-field-wrap.is-basket-collapsing.collapse-right::after {
+    right: -15px;
+    clip-path: polygon(0 0, 100% 3%, 54% 11%, 100% 19%, 40% 29%, 92% 38%, 35% 49%, 100% 58%, 48% 69%, 95% 79%, 30% 88%, 100% 96%, 0 100%);
+    animation: basketWallBreak 0.55s ease-out 0.35s forwards;
+}
+.pour-field-wrap.is-basket-collapsing.collapse-left::after {
+    left: -15px;
+    background:
+        linear-gradient(270deg, rgba(15, 9, 7, 0.15), #0b0706 38%, #24140d 100%);
+    clip-path: polygon(100% 0, 0 3%, 46% 11%, 0 19%, 60% 29%, 8% 38%, 65% 49%, 0 58%, 52% 69%, 5% 79%, 70% 88%, 0 96%, 100% 100%);
+    animation: basketWallBreak 0.55s ease-out 0.35s forwards;
+}
+@keyframes basketWallBreak {
+    0% { opacity: 0; transform: scaleY(0.1) translateX(0); }
+    45% { opacity: 1; transform: scaleY(1) translateX(calc(var(--basket-collapse-dir, 1) * 8px)); }
+    100% { opacity: 0.9; transform: scaleY(1) translateX(calc(var(--basket-collapse-dir, 1) * 13px)); }
+}
+.pour-field-wrap.is-basket-collapsing.is-time-rewinding.collapse-right {
+    animation: basketRewindRight 1.25s cubic-bezier(0.3, 0.9, 0.3, 1) forwards;
+}
+.pour-field-wrap.is-basket-collapsing.is-time-rewinding.collapse-left {
+    animation: basketRewindLeft 1.25s cubic-bezier(0.3, 0.9, 0.3, 1) forwards;
+}
+@keyframes basketRewindRight {
+    0% { transform: rotate(6.5deg) translateY(9px); filter: sepia(1) hue-rotate(-28deg) brightness(1.25); }
+    45% { transform: rotate(2.4deg) translateY(3px); filter: sepia(1) hue-rotate(12deg) brightness(1.35); }
+    100% { transform: rotate(0deg) translateY(0); filter: none; }
+}
+@keyframes basketRewindLeft {
+    0% { transform: rotate(-6.5deg) translateY(9px); filter: sepia(1) hue-rotate(-28deg) brightness(1.25); }
+    45% { transform: rotate(-2.4deg) translateY(3px); filter: sepia(1) hue-rotate(12deg) brightness(1.35); }
+    100% { transform: rotate(0deg) translateY(0); filter: none; }
+}
+.pour-field-wrap.is-basket-collapsing.is-time-rewinding::after {
+    animation: basketWallHeal 1.25s ease-in forwards;
+}
+@keyframes basketWallHeal {
+    0% { opacity: 0.9; }
+    55% { opacity: 0.35; }
+    100% { opacity: 0; }
+}
+.basket-rewind-flash {
+    position: fixed;
+    inset: 0;
+    z-index: 10044;
+    pointer-events: none;
+    opacity: 0;
+    background:
+        radial-gradient(circle at 50% 58%, rgba(255, 236, 190, 0.8), rgba(255, 196, 107, 0.26) 28%, transparent 62%),
+        repeating-conic-gradient(from 0deg at 50% 58%, rgba(255, 248, 230, 0.13) 0deg 7deg, transparent 7deg 18deg);
+    mix-blend-mode: screen;
+}
+.basket-rewind-flash.is-active {
+    animation: basketRewindFlash 1.45s ease-out forwards;
+}
+@keyframes basketRewindFlash {
+    0% { opacity: 0; transform: scale(1.08) rotate(0deg); }
+    22% { opacity: 0.95; }
+    100% { opacity: 0; transform: scale(0.9) rotate(-12deg); }
+}
+.conveyor-projectile.is-time-rewinding,
+.egg-projectile.is-time-rewinding {
+    animation: bodyTimeRewind 1.25s cubic-bezier(0.55, 0.05, 0.35, 1) forwards;
+    pointer-events: none;
+}
+@keyframes bodyTimeRewind {
+    0% { opacity: 1; scale: 1; filter: none; }
+    38% { filter: sepia(1) hue-rotate(-28deg) brightness(1.35); }
+    100% { opacity: 0; scale: 0.12; rotate: -420deg; filter: sepia(1) hue-rotate(30deg) brightness(1.5); }
+}
+
 @media (max-width: 1180px) {
     .basket-hint {
         left: auto;
@@ -572,22 +683,22 @@ section {
 .basket-sugar-warning {
     position: fixed;
     left: 50%;
-    top: 9.2rem;
+    top: 8.6rem;
     transform: translate(-50%, -8px);
     display: flex;
     align-items: center;
-    gap: 0.7rem;
-    max-width: min(92vw, 56rem);
-    padding: 0.9rem 1.5rem;
+    gap: 1rem;
+    max-width: min(94vw, 72rem);
+    padding: 1.15rem 2rem;
     border-radius: 999px;
-    background: rgba(43, 24, 16, 0.96);
-    border: 1.5px solid #ffc46b;
+    background: rgba(43, 24, 16, 0.97);
+    border: 2px solid #ffc46b;
     color: #ffe8c7;
-    font-size: 1.35rem;
-    font-weight: 600;
-    line-height: 1.35;
+    font-size: 2rem;
+    font-weight: 700;
+    line-height: 1.4;
     text-align: left;
-    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55), 0 0 20px rgba(255, 196, 107, 0.25);
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.62), 0 0 26px rgba(255, 196, 107, 0.32);
     z-index: 10040;
     opacity: 0;
     pointer-events: none;
@@ -599,7 +710,7 @@ section {
 }
 .basket-sugar-warning i {
     color: #ffd28a;
-    font-size: 1.6rem;
+    font-size: 2.35rem;
     flex: 0 0 auto;
 }
 .basket-sugar-counter {
@@ -660,47 +771,49 @@ section {
     position: absolute;
     left: 50%;
     top: 50%;
-    width: 10px;
-    height: 15px;
-    border-radius: 2px;
+    width: 12px;
+    height: 18px;
+    border-radius: 3px;
     opacity: 0;
     transform: translate(var(--sx, 0), var(--sy, 0)) rotate(0) scale(0.8);
-    animation: confettiToCenter 1.25s cubic-bezier(0.16, 0.75, 0.3, 1) forwards;
+    animation: confettiToCenter 3.8s cubic-bezier(0.12, 0.72, 0.24, 1) forwards;
     will-change: transform, opacity;
 }
 @keyframes confettiToCenter {
     0% { opacity: 0; transform: translate(var(--sx, 0), var(--sy, 0)) rotate(0) scale(0.8); }
-    14% { opacity: 1; }
-    100% { opacity: 0; transform: translate(0, 0) rotate(var(--rot, 0deg)) scale(1.15); }
+    10% { opacity: 1; }
+    72% { opacity: 1; }
+    100% { opacity: 0; transform: translate(0, 0) rotate(var(--rot, 0deg)) scale(1.25); }
 }
 .basket-sugar-message {
     position: absolute;
     left: var(--cx, 50%);
     top: var(--cy, 50%);
     transform: translate(-50%, -50%) scale(0.2);
-    width: min(34rem, 82vw);
+    width: min(52rem, 88vw);
     margin: 0;
-    padding: 1.2rem 1.5rem;
-    border-radius: 1.4rem;
-    background: rgba(24, 15, 12, 0.94);
-    border: 1.6px solid #ffc46b;
+    padding: 2rem 2.4rem;
+    border-radius: 1.8rem;
+    background: rgba(24, 15, 12, 0.96);
+    border: 2.4px solid #ffc46b;
     color: #fff2d6;
-    font-size: 1.5rem;
-    font-weight: 700;
-    line-height: 1.45;
+    font-size: 2.2rem;
+    font-weight: 800;
+    line-height: 1.5;
     text-align: center;
-    box-shadow: 0 14px 34px rgba(0, 0, 0, 0.6), 0 0 24px rgba(255, 196, 107, 0.3);
+    text-shadow: 0 2px 10px rgba(0, 0, 0, 0.55);
+    box-shadow: 0 18px 44px rgba(0, 0, 0, 0.66), 0 0 34px rgba(255, 196, 107, 0.36);
     opacity: 0;
 }
 .basket-sugar-celebration.is-playing .basket-sugar-message {
-    animation: sugarMessageIn 3.4s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    animation: sugarMessageIn 6.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 @keyframes sugarMessageIn {
-    0% { opacity: 0; transform: translate(-50%, -50%) scale(0.2); }
-    12% { opacity: 1; transform: translate(-50%, -50%) scale(1.08); }
-    20% { transform: translate(-50%, -50%) scale(1); }
-    78% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
-    100% { opacity: 0; transform: translate(-50%, -50%) scale(1.04); }
+    0% { opacity: 0; transform: translate(-50%, -50%) scale(0.15); }
+    8% { opacity: 1; transform: translate(-50%, -50%) scale(1.1); }
+    14% { transform: translate(-50%, -50%) scale(1); }
+    84% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+    100% { opacity: 0; transform: translate(-50%, -50%) scale(1.06); }
 }
 @media (max-width: 1180px) {
     .basket-config-launcher {
@@ -710,8 +823,8 @@ section {
     }
     .basket-sugar-warning {
         top: 7.4rem;
-        font-size: 1.2rem;
-        padding: 0.8rem 1.1rem;
+        font-size: 1.45rem;
+        padding: 0.9rem 1.2rem;
     }
 }
 .basket-physics-head {

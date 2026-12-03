@@ -147,6 +147,7 @@
   let launcherPingAt = 0;
   let panelUnlocked = false;
   let panelDismissed = false;
+  let panelManual = false;
   let basketHideTimer = null;
   let basketFadeTimer = null;
   const fillListeners = [];
@@ -203,6 +204,9 @@
       cracks: [],
       pourHitXRatio: 0.5,
       canvasDirty: false,
+      collapsing: false,
+      rewindT: -1,
+      collapseDropTimer: 0,
     };
     fields.push(fieldObj);
 
@@ -316,6 +320,7 @@
         e.stopPropagation();
         panelDismissed = true;
         panelUnlocked = false;
+        panelManual = false;
         panel.classList.remove("is-visible");
         // Reopen tab; it fades out on its own if nothing else happens.
         window.__messageBasket?.showPhysicsLauncher?.();
@@ -333,6 +338,7 @@
         e.stopPropagation();
         panelDismissed = false;
         panelUnlocked = true;
+        panelManual = true;
         syncBasketTexts();
         panel.classList.add("is-visible");
         launcher.classList.remove("is-visible");
@@ -390,9 +396,70 @@
       return r.top + r.height * (1 - textareaField.fill);
     },
     getPhysicsConfig: () => physicsCfg,
+    collapseBasket: (dir = 1) => {
+      const f = textareaField;
+      if (!f) return;
+      f.collapsing = true;
+      f.rewindT = -1;
+      f.collapseDropTimer = 0;
+      f.fill = Math.max(f.fill, 0.9);
+      f.sidesTriggered = true;
+      const side = dir > 0 ? "sideR" : "sideL";
+      f.cracks = f.cracks.filter((c) => c.kind === "bottom" || c.kind !== side);
+      f.cracks.push({
+        kind: side,
+        xRatio: dir > 0 ? 1 : 0,
+        yRatio: 0.52,
+        stage: 3,
+        age: 0,
+        dropTimer: 0,
+        seed: Math.random() * 100,
+      });
+    },
+    rewindBasket: () => {
+      const f = textareaField;
+      if (!f) return;
+      f.collapsing = false;
+      f.fill = 0;
+      f.cracks = [];
+      f.sidesTriggered = false;
+      f.fullDuration = 0;
+      f.timeSinceCrack = 0;
+      f.rewindT = 0;
+      f.collapseDropTimer = 0;
+    },
+    resetBasket: () => {
+      const f = textareaField;
+      if (!f) return;
+      f.collapsing = false;
+      f.rewindT = -1;
+      f.fill = 0;
+      f.cracks = [];
+      f.prevNotifyFill = 0;
+      f.sidesTriggered = false;
+      f.fullDuration = 0;
+      f.timeSinceCrack = 0;
+      f.idleBelowMin = 0;
+      f.input.classList.remove("is-liquid-submerged");
+      fillListeners.forEach((cb) => cb(0));
+      f.wrap.classList.remove(
+        "is-basket-collapsing",
+        "collapse-left",
+        "collapse-right",
+        "is-time-rewinding"
+      );
+    },
     unlockPhysicsPanel: () => {
       if (!physicsPanelEl || window.innerWidth <= 900 || panelDismissed) return;
       panelUnlocked = true;
+      panelManual = true;
+      syncBasketTexts();
+      physicsPanelEl.classList.add("is-visible");
+    },
+    autoUnlockPhysicsPanel: () => {
+      if (!physicsPanelEl || window.innerWidth <= 900 || panelDismissed) return;
+      panelUnlocked = true;
+      panelManual = false;
       syncBasketTexts();
       physicsPanelEl.classList.add("is-visible");
     },
@@ -416,6 +483,16 @@
     },
     hidePhysicsLauncher: () => {
       clearTimeout(launcherHideTimer);
+      physicsLauncherEl?.classList.remove("is-visible");
+    },
+    hidePhysicsUI: () => {
+      clearTimeout(launcherHideTimer);
+      // A manually opened panel stays under the user's control; only the
+      // panel that opened itself when a block landed is auto-closed.
+      if (!panelManual) {
+        panelUnlocked = false;
+        physicsPanelEl?.classList.remove("is-visible");
+      }
       physicsLauncherEl?.classList.remove("is-visible");
     },
     onFillChange: (cb) => {
@@ -494,7 +571,7 @@
   let activeField = null;
 
   const findHoveredField = () => {
-    if (!pointerInside || pointerOnBasketUI || window.__coffeeDragging || window.innerWidth <= 900) return null;
+    if (!pointerInside || pointerOnBasketUI || window.__coffeeDragging || window.__basketCollapsing || window.innerWidth <= 900) return null;
     for (const f of fields) {
       const r = f.wrap.getBoundingClientRect();
       if (pointerX >= r.left && pointerX <= r.right && pointerY >= r.top && pointerY <= r.bottom) {
@@ -630,7 +707,7 @@
     const dt = Math.min(0.04, (now - last) / 1000);
     last = now;
 
-    const isDesktop = window.innerWidth > 900 && !window.__coffeeDragging;
+    const isDesktop = window.innerWidth > 900 && !window.__coffeeDragging && !window.__basketCollapsing;
     const fl = currentFlavor;
 
     // Re-evaluate hovered field cleanly; skip heavy DOM work when completely idle off-screen
@@ -661,7 +738,20 @@
       const fw = rect.width;
       const fh = rect.height;
 
-      if (isPouring) {
+      if (f.rewindT >= 0) {
+        // "Tape rewind": liquid rises back into the field, then vanishes.
+        f.rewindT += dt;
+        const p = Math.min(1, f.rewindT / 1.05);
+        f.fill = Math.sin(p * Math.PI) * 0.82;
+        f.pouring = false;
+        f.sloshVel += (-f.slosh * 22 - f.sloshVel * 4.2) * dt;
+        if (p >= 1) {
+          f.rewindT = -1;
+          f.fill = 0;
+          f.prevNotifyFill = 0;
+          f.cracks = [];
+        }
+      } else if (isPouring) {
         f.pouring = true;
         f.idleBelowMin = 0;
         const rate = f.isTextarea ? 0.28 : 0.34;
@@ -688,6 +778,33 @@
       if (activeHoles.length > 0 && f.fill > 0) {
         const perHoleRate = f.isTextarea ? 0.028 : 0.035;
         f.fill = Math.max(0, f.fill - activeHoles.length * perHoleRate * dt);
+      }
+
+      // Catastrophic side break: dump the whole content fast and spray it out
+      // from the broken wall while the textarea is tipped over.
+      if (f.collapsing) {
+        f.fill = Math.max(0, f.fill - 0.58 * dt);
+        f.collapseDropTimer += dt;
+        if (f.fill > 0) {
+          const dir = f.wrap.classList.contains("collapse-right") ? 1 : -1;
+          const bx = dir > 0 ? rect.right - 2 : rect.left + 2;
+          const by = rect.top + fh * 0.54;
+          while (f.collapseDropTimer > 0.028) {
+            f.collapseDropTimer -= 0.028;
+            leakDrops.push({
+              x: bx + (Math.random() - 0.5) * 10,
+              y: by + (Math.random() - 0.5) * fh * 0.6,
+              vy: 20 + Math.random() * 130,
+              vx: dir * (120 + Math.random() * 300),
+              r: 2.5 + Math.random() * 4.5,
+              color: fl.liquidTop,
+              rim: fl.crema,
+              life: 0,
+              maxLife: 1.3 + Math.random() * 0.5,
+              stopY: footerTop,
+            });
+          }
+        }
       }
 
       if (f.fill <= 0.004) {

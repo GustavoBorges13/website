@@ -1517,6 +1517,23 @@ const ProfileEgg = (() => {
         window.addEventListener("pointercancel", onUp);
       };
 
+      // Prefer the shared footer physics engine. The mascot then uses exactly
+      // the same drag/wall/floor/air collision loop as conveyor blocks, keeps a
+      // fixed size, and collides even while it is still held.
+      if (window.__messageBasketPhysics?.startExternalDrag) {
+        suppressClick = true;
+        const ok = window.__messageBasketPhysics.startExternalDrag({
+          el: proj,
+          size,
+          event: e,
+          onRemove: () => scheduleSlotRestore(0),
+        });
+        if (ok) {
+          scheduleSlotRestore(900);
+          return;
+        }
+      }
+
       proj.addEventListener("pointerdown", beginProjDrag);
       beginProjDrag(e);
     });
